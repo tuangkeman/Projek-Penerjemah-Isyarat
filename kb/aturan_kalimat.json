@@ -1,0 +1,187 @@
+{
+ "keterangan": "Aturan penyusunan kalimat. gabung -> pola_kalimat -> tukar -> tanda_baca. Pola: ID isyarat, @kelas_kata, #kategori, ? = satu token, * = satu atau lebih token.",
+ "aturan": [
+  {
+   "id": "K01",
+   "jenis": "gabung",
+   "nama": "Salam waktu",
+   "pola": [
+    "SELAMAT",
+    "#waktu"
+   ],
+   "teks": "selamat {2}",
+   "kelas_kata": "sapaan"
+  },
+  {
+   "id": "K10",
+   "jenis": "pola_kalimat",
+   "nama": "Perkenalan diri",
+   "pola": [
+    "NAMA",
+    "SAYA",
+    "*"
+   ],
+   "kalimat": "Nama saya {3}."
+  },
+  {
+   "id": "K11",
+   "jenis": "pola_kalimat",
+   "nama": "Menanyakan nama",
+   "pola": [
+    "NAMA",
+    "KAMU",
+    "SIAPA"
+   ],
+   "kalimat": "Siapa nama kamu?"
+  },
+  {
+   "id": "K12",
+   "jenis": "pola_kalimat",
+   "nama": "Menanyakan nama (apa)",
+   "pola": [
+    "NAMA",
+    "KAMU",
+    "APA"
+   ],
+   "kalimat": "Siapa nama kamu?",
+   "asumsi": true
+  },
+  {
+   "id": "K13",
+   "jenis": "pola_kalimat",
+   "nama": "Menawarkan",
+   "pola": [
+    "KAMU",
+    "MAU",
+    "*",
+    "APA"
+   ],
+   "kalimat": "Kamu mau {3} apa?"
+  },
+  {
+   "id": "K14",
+   "jenis": "pola_kalimat",
+   "nama": "Minta tolong",
+   "pola": [
+    "TOLONG",
+    "*"
+   ],
+   "kalimat": "Tolong, {2}!",
+   "asumsi": true
+  },
+  {
+   "id": "K15",
+   "jenis": "pola_kalimat",
+   "nama": "Identitas Tuli",
+   "pola": [
+    "SAYA",
+    "TULI"
+   ],
+   "kalimat": "Saya Tuli."
+  },
+  {
+   "id": "K16",
+   "jenis": "pola_kalimat",
+   "nama": "Tanya tempat",
+   "pola": [
+    "*",
+    "DI_MANA"
+   ],
+   "kalimat": "Di mana {1}?"
+  },
+  {
+   "id": "K17",
+   "jenis": "pola_kalimat",
+   "nama": "Tanya waktu",
+   "pola": [
+    "*",
+    "KAPAN"
+   ],
+   "kalimat": "Kapan {1}?"
+  },
+  {
+   "id": "K18",
+   "jenis": "pola_kalimat",
+   "nama": "Tanya orang",
+   "pola": [
+    "*",
+    "SIAPA"
+   ],
+   "kalimat": "Siapa {1}?"
+  },
+  {
+   "id": "K19",
+   "jenis": "pola_kalimat",
+   "nama": "Tanya alasan",
+   "pola": [
+    "*",
+    "MENGAPA"
+   ],
+   "kalimat": "Mengapa {1}?"
+  },
+  {
+   "id": "K20",
+   "jenis": "pola_kalimat",
+   "nama": "Tanya cara",
+   "pola": [
+    "*",
+    "BAGAIMANA"
+   ],
+   "kalimat": "Bagaimana {1}?"
+  },
+  {
+   "id": "K30",
+   "jenis": "tukar",
+   "nama": "Negasi kata kerja",
+   "pola": [
+    "@kata_kerja",
+    "TIDAK"
+   ],
+   "urutan_baru": [
+    2,
+    1
+   ]
+  },
+  {
+   "id": "K31",
+   "jenis": "tukar",
+   "nama": "Negasi kata sifat",
+   "pola": [
+    "@kata_sifat",
+    "TIDAK"
+   ],
+   "urutan_baru": [
+    2,
+    1
+   ]
+  },
+  {
+   "id": "K40",
+   "jenis": "tanda_baca",
+   "nama": "Kalimat tanya",
+   "syarat": "#pertanyaan",
+   "tanda": "?"
+  },
+  {
+   "id": "K41",
+   "jenis": "tanda_baca",
+   "nama": "Kalimat darurat",
+   "syarat": "#darurat",
+   "tanda": "!"
+  },
+  {
+   "id": "K42",
+   "jenis": "tanda_baca",
+   "nama": "Salam",
+   "syarat": "#sapaan",
+   "tanda": "!"
+  },
+  {
+   "id": "K43",
+   "jenis": "tanda_baca",
+   "nama": "Kalimat berita",
+   "syarat": "*",
+   "tanda": "."
+  }
+ ]
+}

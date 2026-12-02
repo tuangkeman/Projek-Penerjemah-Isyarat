@@ -1,0 +1,490 @@
+{
+ "keterangan": "Frame isyarat: setiap isyarat punya slot tipe, teks, kelas_kata, kategori, saran_respon.",
+ "isyarat": [
+  {
+   "id": "A",
+   "tipe": "huruf",
+   "teks": "a",
+   "keterangan": "Huruf A (abjad jari BISINDO)"
+  },
+  {
+   "id": "B",
+   "tipe": "huruf",
+   "teks": "b",
+   "keterangan": "Huruf B (abjad jari BISINDO)"
+  },
+  {
+   "id": "C",
+   "tipe": "huruf",
+   "teks": "c",
+   "keterangan": "Huruf C (abjad jari BISINDO)"
+  },
+  {
+   "id": "D",
+   "tipe": "huruf",
+   "teks": "d",
+   "keterangan": "Huruf D (abjad jari BISINDO)"
+  },
+  {
+   "id": "E",
+   "tipe": "huruf",
+   "teks": "e",
+   "keterangan": "Huruf E (abjad jari BISINDO)"
+  },
+  {
+   "id": "F",
+   "tipe": "huruf",
+   "teks": "f",
+   "keterangan": "Huruf F (abjad jari BISINDO)"
+  },
+  {
+   "id": "G",
+   "tipe": "huruf",
+   "teks": "g",
+   "keterangan": "Huruf G (abjad jari BISINDO)"
+  },
+  {
+   "id": "H",
+   "tipe": "huruf",
+   "teks": "h",
+   "keterangan": "Huruf H (abjad jari BISINDO)"
+  },
+  {
+   "id": "I",
+   "tipe": "huruf",
+   "teks": "i",
+   "keterangan": "Huruf I (abjad jari BISINDO)"
+  },
+  {
+   "id": "J",
+   "tipe": "huruf",
+   "teks": "j",
+   "keterangan": "Huruf J (abjad jari BISINDO)"
+  },
+  {
+   "id": "K",
+   "tipe": "huruf",
+   "teks": "k",
+   "keterangan": "Huruf K (abjad jari BISINDO)"
+  },
+  {
+   "id": "L",
+   "tipe": "huruf",
+   "teks": "l",
+   "keterangan": "Huruf L (abjad jari BISINDO)"
+  },
+  {
+   "id": "M",
+   "tipe": "huruf",
+   "teks": "m",
+   "keterangan": "Huruf M (abjad jari BISINDO)"
+  },
+  {
+   "id": "N",
+   "tipe": "huruf",
+   "teks": "n",
+   "keterangan": "Huruf N (abjad jari BISINDO)"
+  },
+  {
+   "id": "O",
+   "tipe": "huruf",
+   "teks": "o",
+   "keterangan": "Huruf O (abjad jari BISINDO)"
+  },
+  {
+   "id": "P",
+   "tipe": "huruf",
+   "teks": "p",
+   "keterangan": "Huruf P (abjad jari BISINDO)"
+  },
+  {
+   "id": "Q",
+   "tipe": "huruf",
+   "teks": "q",
+   "keterangan": "Huruf Q (abjad jari BISINDO)"
+  },
+  {
+   "id": "R",
+   "tipe": "huruf",
+   "teks": "r",
+   "keterangan": "Huruf R (abjad jari BISINDO)"
+  },
+  {
+   "id": "S",
+   "tipe": "huruf",
+   "teks": "s",
+   "keterangan": "Huruf S (abjad jari BISINDO)"
+  },
+  {
+   "id": "T",
+   "tipe": "huruf",
+   "teks": "t",
+   "keterangan": "Huruf T (abjad jari BISINDO)"
+  },
+  {
+   "id": "U",
+   "tipe": "huruf",
+   "teks": "u",
+   "keterangan": "Huruf U (abjad jari BISINDO)"
+  },
+  {
+   "id": "V",
+   "tipe": "huruf",
+   "teks": "v",
+   "keterangan": "Huruf V (abjad jari BISINDO)"
+  },
+  {
+   "id": "W",
+   "tipe": "huruf",
+   "teks": "w",
+   "keterangan": "Huruf W (abjad jari BISINDO)"
+  },
+  {
+   "id": "X",
+   "tipe": "huruf",
+   "teks": "x",
+   "keterangan": "Huruf X (abjad jari BISINDO)"
+  },
+  {
+   "id": "Y",
+   "tipe": "huruf",
+   "teks": "y",
+   "keterangan": "Huruf Y (abjad jari BISINDO)"
+  },
+  {
+   "id": "Z",
+   "tipe": "huruf",
+   "teks": "z",
+   "keterangan": "Huruf Z (abjad jari BISINDO)"
+  },
+  {
+   "id": "SAYA",
+   "tipe": "kata",
+   "teks": "saya",
+   "kelas_kata": "kata_ganti",
+   "kategori": "orang"
+  },
+  {
+   "id": "KAMU",
+   "tipe": "kata",
+   "teks": "kamu",
+   "kelas_kata": "kata_ganti",
+   "kategori": "orang"
+  },
+  {
+   "id": "DIA",
+   "tipe": "kata",
+   "teks": "dia",
+   "kelas_kata": "kata_ganti",
+   "kategori": "orang"
+  },
+  {
+   "id": "KAMI",
+   "tipe": "kata",
+   "teks": "kami",
+   "kelas_kata": "kata_ganti",
+   "kategori": "orang"
+  },
+  {
+   "id": "TEMAN",
+   "tipe": "kata",
+   "teks": "teman",
+   "kelas_kata": "kata_benda",
+   "kategori": "orang"
+  },
+  {
+   "id": "KELUARGA",
+   "tipe": "kata",
+   "teks": "keluarga",
+   "kelas_kata": "kata_benda",
+   "kategori": "orang"
+  },
+  {
+   "id": "NAMA",
+   "tipe": "kata",
+   "teks": "nama",
+   "kelas_kata": "kata_benda",
+   "kategori": "identitas"
+  },
+  {
+   "id": "TULI",
+   "tipe": "kata",
+   "teks": "Tuli",
+   "kelas_kata": "kata_sifat",
+   "kategori": "identitas",
+   "saran_respon": "Silakan berkomunikasi lewat tulisan atau isyarat; lawan bicara akan menyesuaikan."
+  },
+  {
+   "id": "DENGAR",
+   "tipe": "kata",
+   "teks": "dengar",
+   "kelas_kata": "kata_kerja",
+   "kategori": "kegiatan"
+  },
+  {
+   "id": "AIR",
+   "tipe": "kata",
+   "teks": "air",
+   "kelas_kata": "kata_benda",
+   "kategori": "benda"
+  },
+  {
+   "id": "MOTOR",
+   "tipe": "kata",
+   "teks": "motor",
+   "kelas_kata": "kata_benda",
+   "kategori": "benda"
+  },
+  {
+   "id": "RUMAH",
+   "tipe": "kata",
+   "teks": "rumah",
+   "kelas_kata": "kata_benda",
+   "kategori": "tempat"
+  },
+  {
+   "id": "SEKOLAH",
+   "tipe": "kata",
+   "teks": "sekolah",
+   "kelas_kata": "kata_benda",
+   "kategori": "tempat"
+  },
+  {
+   "id": "BELAJAR",
+   "tipe": "kata",
+   "teks": "belajar",
+   "kelas_kata": "kata_kerja",
+   "kategori": "kegiatan"
+  },
+  {
+   "id": "CARI",
+   "tipe": "kata",
+   "teks": "cari",
+   "kelas_kata": "kata_kerja",
+   "kategori": "kegiatan"
+  },
+  {
+   "id": "INGAT",
+   "tipe": "kata",
+   "teks": "ingat",
+   "kelas_kata": "kata_kerja",
+   "kategori": "kegiatan"
+  },
+  {
+   "id": "MAKAN",
+   "tipe": "kata",
+   "teks": "makan",
+   "kelas_kata": "kata_kerja",
+   "kategori": "kegiatan"
+  },
+  {
+   "id": "MINUM",
+   "tipe": "kata",
+   "teks": "minum",
+   "kelas_kata": "kata_kerja",
+   "kategori": "kegiatan"
+  },
+  {
+   "id": "MAU",
+   "tipe": "kata",
+   "teks": "mau",
+   "kelas_kata": "kata_kerja",
+   "kategori": "kegiatan"
+  },
+  {
+   "id": "BERANGKAT",
+   "tipe": "kata",
+   "teks": "berangkat",
+   "kelas_kata": "kata_kerja",
+   "kategori": "kegiatan"
+  },
+  {
+   "id": "DATANG",
+   "tipe": "kata",
+   "teks": "datang",
+   "kelas_kata": "kata_kerja",
+   "kategori": "kegiatan"
+  },
+  {
+   "id": "LAGI",
+   "tipe": "kata",
+   "teks": "lagi",
+   "kelas_kata": "kata_keterangan",
+   "kategori": "keterangan"
+  },
+  {
+   "id": "TIDAK",
+   "tipe": "kata",
+   "teks": "tidak",
+   "kelas_kata": "negasi",
+   "kategori": "keterangan"
+  },
+  {
+   "id": "APA",
+   "tipe": "kata",
+   "teks": "apa",
+   "kelas_kata": "kata_tanya",
+   "kategori": "pertanyaan"
+  },
+  {
+   "id": "SIAPA",
+   "tipe": "kata",
+   "teks": "siapa",
+   "kelas_kata": "kata_tanya",
+   "kategori": "pertanyaan"
+  },
+  {
+   "id": "KAPAN",
+   "tipe": "kata",
+   "teks": "kapan",
+   "kelas_kata": "kata_tanya",
+   "kategori": "pertanyaan"
+  },
+  {
+   "id": "DI_MANA",
+   "tipe": "kata",
+   "teks": "di mana",
+   "kelas_kata": "kata_tanya",
+   "kategori": "pertanyaan"
+  },
+  {
+   "id": "MENGAPA",
+   "tipe": "kata",
+   "teks": "mengapa",
+   "kelas_kata": "kata_tanya",
+   "kategori": "pertanyaan"
+  },
+  {
+   "id": "BAGAIMANA",
+   "tipe": "kata",
+   "teks": "bagaimana",
+   "kelas_kata": "kata_tanya",
+   "kategori": "pertanyaan"
+  },
+  {
+   "id": "MERAH",
+   "tipe": "kata",
+   "teks": "merah",
+   "kelas_kata": "kata_sifat",
+   "kategori": "warna"
+  },
+  {
+   "id": "KUNING",
+   "tipe": "kata",
+   "teks": "kuning",
+   "kelas_kata": "kata_sifat",
+   "kategori": "warna"
+  },
+  {
+   "id": "HIJAU",
+   "tipe": "kata",
+   "teks": "hijau",
+   "kelas_kata": "kata_sifat",
+   "kategori": "warna"
+  },
+  {
+   "id": "HITAM",
+   "tipe": "kata",
+   "teks": "hitam",
+   "kelas_kata": "kata_sifat",
+   "kategori": "warna"
+  },
+  {
+   "id": "HARI",
+   "tipe": "kata",
+   "teks": "hari",
+   "kelas_kata": "keterangan_waktu",
+   "kategori": "waktu"
+  },
+  {
+   "id": "PAGI",
+   "tipe": "kata",
+   "teks": "pagi",
+   "kelas_kata": "keterangan_waktu",
+   "kategori": "waktu"
+  },
+  {
+   "id": "SIANG",
+   "tipe": "kata",
+   "teks": "siang",
+   "kelas_kata": "keterangan_waktu",
+   "kategori": "waktu"
+  },
+  {
+   "id": "SORE",
+   "tipe": "kata",
+   "teks": "sore",
+   "kelas_kata": "keterangan_waktu",
+   "kategori": "waktu"
+  },
+  {
+   "id": "MALAM",
+   "tipe": "kata",
+   "teks": "malam",
+   "kelas_kata": "keterangan_waktu",
+   "kategori": "waktu"
+  },
+  {
+   "id": "HALO",
+   "tipe": "kata",
+   "teks": "halo",
+   "kelas_kata": "sapaan",
+   "kategori": "sapaan",
+   "saran_respon": "Halo! Ada yang bisa dibantu?"
+  },
+  {
+   "id": "SELAMAT",
+   "tipe": "kata",
+   "teks": "selamat",
+   "kelas_kata": "sapaan",
+   "kategori": "sapaan"
+  },
+  {
+   "id": "TERIMA_KASIH",
+   "tipe": "kata",
+   "teks": "terima kasih",
+   "kelas_kata": "sapaan",
+   "kategori": "sapaan",
+   "saran_respon": "Sama-sama."
+  },
+  {
+   "id": "MAAF",
+   "tipe": "kata",
+   "teks": "maaf",
+   "kelas_kata": "sapaan",
+   "kategori": "sapaan",
+   "saran_respon": "Tidak apa-apa."
+  },
+  {
+   "id": "BAIK",
+   "tipe": "kata",
+   "teks": "baik",
+   "kelas_kata": "kata_sifat",
+   "kategori": "keadaan"
+  },
+  {
+   "id": "TOLONG",
+   "tipe": "kata",
+   "teks": "tolong",
+   "kelas_kata": "kata_kerja",
+   "kategori": "darurat",
+   "saran_respon": "Tetap tenang dan dampingi. Hubungi 112 bila keadaan darurat."
+  },
+  {
+   "id": "SAKIT",
+   "tipe": "kata",
+   "teks": "sakit",
+   "kelas_kata": "kata_sifat",
+   "kategori": "darurat",
+   "saran_respon": "Tanyakan bagian yang sakit; tawarkan memanggil tenaga medis."
+  },
+  {
+   "id": "DOKTER",
+   "tipe": "kata",
+   "teks": "dokter",
+   "kelas_kata": "kata_benda",
+   "kategori": "darurat",
+   "saran_respon": "Bantu hubungi fasilitas kesehatan terdekat."
+  }
+ ]
+}

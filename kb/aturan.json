@@ -1,0 +1,387 @@
+{
+ "parameter": {
+  "ambang_huruf": 0.6,
+  "ambang_min": 0.4,
+  "stabil_huruf_detik": 0.5,
+  "ambang_kata": 0.55,
+  "stabil_kata_kali": 2,
+  "jeda_kata_detik": 1.2,
+  "jeda_kalimat_detik": 2.5,
+  "reset_isyarat_detik": 0.4
+ },
+ "aturan": [
+  {
+   "id": "R01",
+   "nama": "Lepas kunci isyarat",
+   "prioritas": 100,
+   "jika": [
+    {
+     "fakta": "tangan_ada",
+     "op": "==",
+     "nilai": false
+    },
+    {
+     "fakta": "jeda",
+     "op": ">=",
+     "nilai_param": "reset_isyarat_detik"
+    },
+    {
+     "fakta": "terakhir_dikonfirmasi",
+     "op": "ada"
+    }
+   ],
+   "maka": [
+    {
+     "aksi": "set",
+     "fakta": "terakhir_dikonfirmasi",
+     "nilai": null
+    }
+   ],
+   "penjelasan": "Tangan turun cukup lama, isyarat yang sama boleh dikonfirmasi lagi (huruf ganda)."
+  },
+  {
+   "id": "R02",
+   "nama": "Huruf ragu-ragu",
+   "prioritas": 95,
+   "jika": [
+    {
+     "fakta": "mode",
+     "op": "==",
+     "nilai": "alfabet"
+    },
+    {
+     "fakta": "prediksi",
+     "op": "ada"
+    },
+    {
+     "fakta": "confidence",
+     "op": "<",
+     "nilai_param": "ambang_huruf"
+    }
+   ],
+   "maka": [
+    {
+     "aksi": "set",
+     "fakta": "prediksi",
+     "nilai": null
+    }
+   ],
+   "penjelasan": "Keyakinan model di bawah ambang huruf, prediksi diabaikan."
+  },
+  {
+   "id": "R03",
+   "nama": "Kata ragu-ragu",
+   "prioritas": 95,
+   "jika": [
+    {
+     "fakta": "mode",
+     "op": "==",
+     "nilai": "kata"
+    },
+    {
+     "fakta": "prediksi",
+     "op": "ada"
+    },
+    {
+     "fakta": "confidence",
+     "op": "<",
+     "nilai_param": "ambang_kata"
+    }
+   ],
+   "maka": [
+    {
+     "aksi": "set",
+     "fakta": "prediksi",
+     "nilai": null
+    }
+   ],
+   "penjelasan": "Keyakinan model di bawah ambang kata, prediksi diabaikan."
+  },
+  {
+   "id": "R10",
+   "nama": "Konfirmasi huruf",
+   "prioritas": 80,
+   "jika": [
+    {
+     "fakta": "mode",
+     "op": "==",
+     "nilai": "alfabet"
+    },
+    {
+     "fakta": "prediksi",
+     "op": "ada"
+    },
+    {
+     "slot": "tipe",
+     "dari": "prediksi",
+     "op": "==",
+     "nilai": "huruf"
+    },
+    {
+     "fakta": "lama_stabil",
+     "op": ">=",
+     "nilai_param": "stabil_huruf_detik"
+    },
+    {
+     "fakta": "prediksi",
+     "op": "!=",
+     "nilai_fakta": "terakhir_dikonfirmasi"
+    }
+   ],
+   "maka": [
+    {
+     "aksi": "konfirmasi_isyarat"
+    }
+   ],
+   "penjelasan": "Bentuk huruf yang sama ditahan cukup lama dengan keyakinan tinggi."
+  },
+  {
+   "id": "R11",
+   "nama": "Konfirmasi kata",
+   "prioritas": 80,
+   "jika": [
+    {
+     "fakta": "mode",
+     "op": "==",
+     "nilai": "kata"
+    },
+    {
+     "fakta": "prediksi",
+     "op": "ada"
+    },
+    {
+     "slot": "tipe",
+     "dari": "prediksi",
+     "op": "==",
+     "nilai": "kata"
+    },
+    {
+     "fakta": "lama_stabil",
+     "op": ">=",
+     "nilai_param": "stabil_kata_kali"
+    },
+    {
+     "fakta": "prediksi",
+     "op": "!=",
+     "nilai_fakta": "terakhir_dikonfirmasi"
+    }
+   ],
+   "maka": [
+    {
+     "aksi": "konfirmasi_isyarat"
+    }
+   ],
+   "penjelasan": "Prediksi kata yang sama muncul beberapa kali berturut-turut."
+  },
+  {
+   "id": "R20",
+   "nama": "Tambah huruf ke ejaan",
+   "prioritas": 70,
+   "jika": [
+    {
+     "fakta": "isyarat_baru",
+     "op": "ada"
+    },
+    {
+     "slot": "tipe",
+     "dari": "isyarat_baru",
+     "op": "==",
+     "nilai": "huruf"
+    }
+   ],
+   "maka": [
+    {
+     "aksi": "tambah_huruf"
+    }
+   ],
+   "penjelasan": "Huruf terkonfirmasi ditambahkan ke ejaan."
+  },
+  {
+   "id": "R21",
+   "nama": "Tambah kata ke kalimat",
+   "prioritas": 70,
+   "jika": [
+    {
+     "fakta": "isyarat_baru",
+     "op": "ada"
+    },
+    {
+     "slot": "tipe",
+     "dari": "isyarat_baru",
+     "op": "==",
+     "nilai": "kata"
+    }
+   ],
+   "maka": [
+    {
+     "aksi": "tambah_kata"
+    }
+   ],
+   "penjelasan": "Kata terkonfirmasi ditambahkan ke daftar glosa."
+  },
+  {
+   "id": "R22",
+   "nama": "Peringatan darurat",
+   "prioritas": 65,
+   "jika": [
+    {
+     "fakta": "isyarat_baru",
+     "op": "ada"
+    },
+    {
+     "slot": "kategori",
+     "dari": "isyarat_baru",
+     "op": "==",
+     "nilai": "darurat"
+    }
+   ],
+   "maka": [
+    {
+     "aksi": "peringatan",
+     "pesan": "Isyarat darurat terdeteksi: \"{teks}\". Segera beri perhatian."
+    }
+   ],
+   "penjelasan": "Isyarat berkategori darurat memicu peringatan."
+  },
+  {
+   "id": "R23",
+   "nama": "Saran respon",
+   "prioritas": 60,
+   "jika": [
+    {
+     "fakta": "isyarat_baru",
+     "op": "ada"
+    },
+    {
+     "slot": "saran_respon",
+     "dari": "isyarat_baru",
+     "op": "ada"
+    }
+   ],
+   "maka": [
+    {
+     "aksi": "saran_respon"
+    }
+   ],
+   "penjelasan": "Frame isyarat menyimpan saran respon untuk lawan bicara."
+  },
+  {
+   "id": "R30",
+   "nama": "Ejaan menjadi kata",
+   "prioritas": 50,
+   "jika": [
+    {
+     "fakta": "buffer_huruf",
+     "op": "ada"
+    },
+    {
+     "fakta": "tangan_ada",
+     "op": "==",
+     "nilai": false
+    },
+    {
+     "fakta": "jeda",
+     "op": ">=",
+     "nilai_param": "jeda_kata_detik"
+    }
+   ],
+   "maka": [
+    {
+     "aksi": "bentuk_kata_ejaan"
+    }
+   ],
+   "penjelasan": "Tangan turun cukup lama setelah mengeja: huruf digabung menjadi satu kata."
+  },
+  {
+   "id": "R31",
+   "nama": "Saran koreksi ejaan",
+   "prioritas": 45,
+   "jika": [
+    {
+     "fakta": "kata_ejaan",
+     "op": "tidak_di_leksikon"
+    }
+   ],
+   "maka": [
+    {
+     "aksi": "saran_koreksi"
+    }
+   ],
+   "penjelasan": "Kata ejaan tidak ada di leksikon: cari kata terdekat (Levenshtein)."
+  },
+  {
+   "id": "R32",
+   "nama": "Ejaan dikenali",
+   "prioritas": 45,
+   "jika": [
+    {
+     "fakta": "kata_ejaan",
+     "op": "di_leksikon"
+    }
+   ],
+   "maka": [
+    {
+     "aksi": "set",
+     "fakta": "kata_ejaan",
+     "nilai": null
+    }
+   ],
+   "penjelasan": "Kata ejaan ada di leksikon."
+  },
+  {
+   "id": "R40",
+   "nama": "Susun kalimat",
+   "prioritas": 30,
+   "jika": [
+    {
+     "fakta": "daftar_kata",
+     "op": "ada"
+    },
+    {
+     "fakta": "kalimat_final",
+     "op": "==",
+     "nilai": false
+    },
+    {
+     "fakta": "buffer_huruf",
+     "op": "tidak_ada"
+    },
+    {
+     "fakta": "tangan_ada",
+     "op": "==",
+     "nilai": false
+    },
+    {
+     "fakta": "jeda",
+     "op": ">=",
+     "nilai_param": "jeda_kalimat_detik"
+    }
+   ],
+   "maka": [
+    {
+     "aksi": "susun_kalimat"
+    }
+   ],
+   "penjelasan": "Jeda panjang menandai akhir kalimat; glosa disusun menjadi kalimat."
+  },
+  {
+   "id": "R99",
+   "nama": "Bersihkan isyarat baru",
+   "prioritas": 0,
+   "jika": [
+    {
+     "fakta": "isyarat_baru",
+     "op": "ada"
+    }
+   ],
+   "maka": [
+    {
+     "aksi": "set",
+     "fakta": "isyarat_baru",
+     "nilai": null
+    }
+   ],
+   "penjelasan": "Isyarat baru sudah diproses."
+  }
+ ]
+}
