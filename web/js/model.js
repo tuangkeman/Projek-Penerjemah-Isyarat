@@ -4,11 +4,7 @@
 //   scaler: {mean, scale}, lapisan: [{W:[in x out], b}] (MLP) | k, X, y (KNN) }
 // Array numerik boleh berupa array biasa atau {dtype:"f32", shape, b64}.
 
-<<<<<<< HEAD
 import { fiturFrame, fiturFrameV2, fiturSekuens, cermin, cerminSekuens, augmentasiFrame, augmentasiSekuens, acakSeed } from "./fitur.js";
-=======
-import { fiturFrame, fiturFrameV2, fiturSekuens, cermin, cerminSekuens, augmentasiFrame, acakSeed } from "./fitur.js";
->>>>>>> 2883b48807ebc4f05d40ac546c78b6985b087713
 
 function dekode(a) {
   if (a && a.b64) {
@@ -112,10 +108,7 @@ export class ModelIsyarat {
     if (nol.length) nol.forEach(([, i]) => { p[this.y[i]] += 1; });
     else top.forEach(([s, i]) => { p[this.y[i]] += 1 / Math.sqrt(s); });
     const tot = p.reduce((a, b) => a + b, 0) || 1;
-<<<<<<< HEAD
     this.jarakTerakhir = Math.sqrt(top[0][0]);
-=======
->>>>>>> 2883b48807ebc4f05d40ac546c78b6985b087713
     let mirip = 1;
     if (this.jarakTipikal) {
       // Bentuk yang jauh dari SEMUA rekaman tidak boleh diberi keyakinan tinggi (mis. "I 100%").
@@ -156,28 +149,20 @@ export class ModelIsyarat {
   }
 }
 
-<<<<<<< HEAD
 export const MAKS_TIM = 40;
 export const MAKS_EXT = 15;   // hasil uji: 15 sampel publik/huruf paling seimbang
 
-=======
->>>>>>> 2883b48807ebc4f05d40ac546c78b6985b087713
 /** Latih KNN dari sampel rekaman di browser.
  * Alfabet: fitur versi 2 + cermin + 4 augmentasi rotasi/skala per sampel, tanpa standardisasi
  * (hasil uji: jauh lebih tahan kondisi kamera langsung dibanding fitur lama).
  * Kata: fitur sekuens + cermin, dengan standardisasi (seperti latih_model.py). */
-<<<<<<< HEAD
 export function latihKNN(tipe, sampel, k = 5, opsi = {}) {
   const MAKS_EXT_ = opsi.maksExt ?? MAKS_EXT;
-=======
-export function latihKNN(tipe, sampel, k = 5) {
->>>>>>> 2883b48807ebc4f05d40ac546c78b6985b087713
   const X = [];
   const yLabel = [];
   const sumber = [];
   const acak = acakSeed(42);
   // Seimbangkan: label dengan sampel jauh lebih banyak (mis. I=100) tidak boleh mendominasi tetangga.
-<<<<<<< HEAD
   // Rekaman tim dan sampel dataset publik (ext) dibatasi terpisah, jadi rekaman tim tidak pernah
   // tergeser oleh data publik yang jumlahnya ratusan.
   const ambil = (arr, maks) => (arr.length <= maks ? arr
@@ -189,27 +174,16 @@ export function latihKNN(tipe, sampel, k = 5) {
   }
   sampel = Object.values(perLabel).flatMap((g) => [...ambil(g.tim, MAKS_TIM), ...ambil(g.ext, MAKS_EXT_)]);
   const nExt = Object.fromEntries(Object.entries(perLabel).map(([k, g]) => [k, g.ext.length]));
-=======
-  const MAKS = 40;
-  const perLabel = {};
-  for (const s of sampel) (perLabel[s.label] = perLabel[s.label] || []).push(s);
-  sampel = Object.values(perLabel).flatMap((arr) => (arr.length <= MAKS ? arr
-    : Array.from({ length: MAKS }, (_, i) => arr[Math.floor((i * arr.length) / MAKS)])));
->>>>>>> 2883b48807ebc4f05d40ac546c78b6985b087713
   for (const [si, s] of sampel.entries()) {
     let varian;
     if (tipe === "alfabet") {
       varian = [s.raw, cermin(s.raw)];
       for (let a = 0; a < 4; a++) varian.push(augmentasiFrame(varian[a % 2], acak));
-<<<<<<< HEAD
     } else {
       varian = [s.seq, cerminSekuens(s.seq)];
       // kata publik yang sampelnya sedikit (< 5): tambah variasi supaya tidak kalah dengan rekaman tim
       if (s.ext && nExt[s.label] < 5) for (let a = 0; a < (opsi.augKata ?? 6); a++) varian.push(augmentasiSekuens(varian[a % 2], acak));
     }
-=======
-    } else varian = [s.seq, cerminSekuens(s.seq)];
->>>>>>> 2883b48807ebc4f05d40ac546c78b6985b087713
     for (const v of varian) {
       const f = tipe === "alfabet" ? fiturFrameV2(v) : fiturSekuens(v);
       if (f) { X.push(f); yLabel.push(s.label); sumber.push(si); }

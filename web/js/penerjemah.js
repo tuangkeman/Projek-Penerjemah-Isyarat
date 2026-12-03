@@ -9,7 +9,6 @@ export const PREDIKSI_KATA_TIAP = 3;
 export const JENDELA_GERAK_DETIK = 1.5;
 const UJUNG_JARI = [4, 8, 12, 16, 20];
 
-<<<<<<< HEAD
 /** Kepekaan mode Kata. Kata hanya dinilai SEKALI per gerakan utuh (mulai bergerak -> tangan
  *  berhenti/turun), lalu harus cukup yakin DAN jelas lebih unggul dari kata kedua. */
 export const KEPEKAAN_KATA = {
@@ -42,8 +41,6 @@ export const OPSI_SEGMEN = {
 const RIWAYAT_DETIK = MAKS_SEGMEN_DETIK;
 const POTONG_EKOR_DETIK_ = () => OPSI_SEGMEN.potongEkor;
 
-=======
->>>>>>> 2883b48807ebc4f05d40ac546c78b6985b087713
 /** Energi gerak (per detik): perubahan posisi ujung jari relatif pergelangan + gerak pergelangan,
  *  dinormalisasi ukuran tangan. Diam ~0-3 (getaran deteksi), jentikan/gerakan huruf J, R, Z biasanya > 8. */
 export function energiGerak(buffer) {
@@ -92,7 +89,6 @@ export class Penerjemah {
     this.hitungFrame = 0;
     this.stabilKata = 0;
     this.energi = 0;
-<<<<<<< HEAD
     this.seg = { tahap: "siap", frames: [], t0: 0, tDiam: null, tGerakAkhir: 0 };
     this.riwayatPendek = [];
     this.riwayatPanjang = [];
@@ -101,8 +97,6 @@ export class Penerjemah {
     this.kepekaan = this.kepekaan || "seimbang";
     this.keseimbangan = this.keseimbangan || "seimbang";
     this.panjangEja = 0; this.tHurufTerakhir = -99;
-=======
->>>>>>> 2883b48807ebc4f05d40ac546c78b6985b087713
   }
 
   setKepekaan(k) { if (KEPEKAAN_KATA[k]) this.kepekaan = k; }
@@ -178,7 +172,6 @@ export class Penerjemah {
       kosong("Gerakan terdeteksi…");
       return;
     }
-<<<<<<< HEAD
     this.poseHuruf(raw, tangan, t, kosong);
   }
 
@@ -186,8 +179,6 @@ export class Penerjemah {
   poseHuruf(raw, tangan, t, kosong) {
     const wm = this.wm;
     const P = this.kb.parameter;
-=======
->>>>>>> 2883b48807ebc4f05d40ac546c78b6985b087713
     if (!tangan || !this.model.alfabet) { kosong(); this.top3 = []; return; }
     if (telapakTerbuka(raw)) { kosong("Bentuk tangan tidak dikenali sebagai huruf"); this.top3 = []; return; }
     const [label, conf, top3] = this.model.alfabet.prediksi(this.model.alfabet.fiturFrame(raw));

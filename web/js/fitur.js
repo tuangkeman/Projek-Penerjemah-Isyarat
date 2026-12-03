@@ -277,7 +277,6 @@ export function acakSeed(seed = 42) {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
-<<<<<<< HEAD
 
 /** Augmentasi satu sekuens dengan parameter yang sama di semua frame (rotasi, skala, geser waktu),
  *  dipakai untuk sampel kata dari dataset publik yang jumlahnya sedikit. */
@@ -306,5 +305,3 @@ export function augmentasiSekuens(seq, acak, sudutMaks = 15, skalaMaks = 0.12, d
     return r;
   }));
 }
-=======
->>>>>>> 2883b48807ebc4f05d40ac546c78b6985b087713
