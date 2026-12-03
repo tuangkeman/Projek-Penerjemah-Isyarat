@@ -48,9 +48,9 @@ def baca_npy(path: Path):
 
 
 def buat_indeks_rekaman() -> dict:
-    """Kumpulkan data/rekaman/<huruf|kata>/<LABEL>/*.npy menjadi satu JSON untuk aplikasi web."""
-    hasil = {"format": "isyarat-rekaman", "huruf": [], "kata": []}
-    for tipe in ("huruf", "kata"):
+    """Kumpulkan data/rekaman/<huruf|kata|huruf_gerak>/<LABEL>/*.npy menjadi satu JSON untuk aplikasi web."""
+    hasil = {"format": "isyarat-rekaman", "huruf": [], "kata": [], "huruf_gerak": []}
+    for tipe in ("huruf", "kata", "huruf_gerak"):
         folder = REKAMAN / tipe
         if not folder.is_dir():
             continue
@@ -64,15 +64,21 @@ def buat_indeks_rekaman() -> dict:
             if len(data) != n * 126 * 4:
                 print(f"[lewati] {f}: bentuk {shape} tidak cocok")
                 continue
-            hasil[tipe].append({"label": f.parent.name.upper(), "n": n, "b64": base64.b64encode(data).decode()})
+            item = {"label": f.parent.name.upper(), "n": n, "b64": base64.b64encode(data).decode()}
+            if f.name.startswith("ext_"):  # sampel dari dataset publik, dibatasi terpisah saat melatih
+                item["ext"] = True
+            hasil[tipe].append(item)
     return hasil
 
 
 def tulis_indeks_rekaman() -> dict:
+    """Tulis indeks ke disk (hanya untuk --indeks-saja / hosting statis)."""
     d = buat_indeks_rekaman()
-    if d["huruf"] or d["kata"] or INDEKS.exists():
-        REKAMAN.mkdir(parents=True, exist_ok=True)
-        INDEKS.write_text(json.dumps(d))
+    try:
+        INDEKS.parent.mkdir(parents=True, exist_ok=True)
+        INDEKS.write_text(json.dumps(d), encoding="utf-8")
+    except OSError as e:
+        print(f"[peringatan] Tidak bisa menulis {INDEKS}: {e}")
     return d
 
 TIPE = {
@@ -86,12 +92,19 @@ class Handler(http.server.SimpleHTTPRequestHandler):
     extensions_map = {**http.server.SimpleHTTPRequestHandler.extensions_map, **TIPE}
 
     def do_GET(self):
-        # Indeks rekaman selalu dibuat ulang agar file .npy baru langsung terbaca.
+        # Indeks rekaman dibuat langsung di memori (tidak menulis ke disk), selalu terbaru.
         if self.path.split("?")[0] == "/data/rekaman/rekaman_web.json":
             try:
-                tulis_indeks_rekaman()
+                isi = json.dumps(buat_indeks_rekaman()).encode("utf-8")
             except Exception as e:
                 print(f"[peringatan] indeks rekaman gagal dibuat: {e}")
+                isi = b'{"format":"isyarat-rekaman","huruf":[],"kata":[]}'
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(isi)))
+            self.end_headers()
+            self.wfile.write(isi)
+            return None
         return super().do_GET()
 
     def end_headers(self):
@@ -113,8 +126,14 @@ def ip_lan() -> str:
 
 
 def buat_sertifikat(ip: str) -> tuple[Path, Path]:
-    SERT.mkdir(exist_ok=True)
-    crt, key = SERT / "cert.pem", SERT / "key.pem"
+    folder = SERT
+    try:
+        folder.mkdir(exist_ok=True)
+    except OSError:
+        import tempfile
+        folder = Path(tempfile.gettempdir()) / "penerjemah-isyarat-sertifikat"
+        folder.mkdir(exist_ok=True)
+    crt, key = folder / "cert.pem", folder / "key.pem"
     if crt.exists() and key.exists():
         return crt, key
     try:
@@ -136,13 +155,18 @@ def main():
     ap.add_argument("--indeks-saja", action="store_true",
                     help="hanya buat data/rekaman/rekaman_web.json (untuk hosting statis), lalu keluar")
     args = ap.parse_args()
-    d = tulis_indeks_rekaman()
-    ringkas = lambda t: ", ".join(f"{l}={n}" for l, n in sorted(
-        {x["label"]: sum(1 for y in d[t] if y["label"] == x["label"]) for x in d[t]}.items())) or "-"
-    print(f"  Rekaman di data/rekaman -> huruf: {ringkas('huruf')} | kata: {ringkas('kata')}")
     if args.indeks_saja:
+        tulis_indeks_rekaman()
         print(f"  Indeks ditulis ke {INDEKS}")
         return
+    try:
+        d = buat_indeks_rekaman()
+    except Exception as e:
+        print(f"[peringatan] gagal membaca data/rekaman: {e}")
+        d = {"huruf": [], "kata": [], "huruf_gerak": []}
+    ringkas = lambda t: ", ".join(f"{l}={n}" for l, n in sorted(
+        {x["label"]: sum(1 for y in d[t] if y["label"] == x["label"]) for x in d[t]}.items())) or "-"
+    print(f"  Rekaman di data/rekaman -> huruf: {ringkas('huruf')} | huruf_gerak: {ringkas('huruf_gerak')} | kata: {ringkas('kata')}")
     port = args.port or (8443 if args.https else 8000)
     ip = ip_lan()
 

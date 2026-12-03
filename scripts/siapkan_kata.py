@@ -10,6 +10,10 @@ Sumber yang didukung:
 Contoh:
   python scripts/siapkan_kata.py --src dataset/wl-bisindo --proses 4
   python scripts/siapkan_kata.py --src dataset/wl-bisindo --uji-signer 5
+
+Untuk aplikasi web (index.html), tambahkan --ke-rekaman: tiap video disimpan sebagai
+data/rekaman/kata/<KATA>/ext_<sumber>_NNNN.npy sehingga langsung dipakai saat halaman dimuat:
+  python scripts/siapkan_kata.py --src dataset/wl-bisindo --ke-rekaman --maks-per-kata 15
 """
 from __future__ import annotations
 
@@ -79,6 +83,11 @@ def main():
                     help="hanya ambil kata tertentu, mis. --kata SAYA MAKAN APA")
     ap.add_argument("--tanpa-rekaman", action="store_true")
     ap.add_argument("--out", default=str(config.FILE_KATA_NPZ))
+    ap.add_argument("--ke-rekaman", action="store_true",
+                    help="simpan tiap video ke data/rekaman/kata/<KATA>/ext_*.npy untuk aplikasi web")
+    ap.add_argument("--maks-per-kata", type=int, default=15,
+                    help="batas video per kata saat --ke-rekaman (aplikasi web memakai maks 15 sampel publik/kata)")
+    ap.add_argument("--nama-sumber", default="wlbisindo", help="awalan nama file saat --ke-rekaman")
     args = ap.parse_args()
     filter_kata = {k.upper() for k in args.kata} if args.kata else None
 
@@ -112,6 +121,20 @@ def main():
             split.append(sp)
             sumber.append(sb)
         print(f"[info] video tanpa tangan / gagal dibaca: {kosong}")
+
+    if args.ke_rekaman:
+        hitung = {}
+        for seq, label, sb in zip(X, y, sumber):
+            n = hitung.get(label, 0) + 1
+            if n > args.maks_per_kata:
+                continue
+            hitung[label] = n
+            tujuan = config.REKAMAN_DIR / "kata" / label
+            tujuan.mkdir(parents=True, exist_ok=True)
+            np.save(tujuan / f"ext_{args.nama_sumber}_s{sb}_{n:04d}.npy", seq.astype(np.float32))
+        print(f"[ok] {sum(hitung.values())} video disimpan ke {config.REKAMAN_DIR / 'kata'} "
+              f"({len(hitung)} kata). Muat ulang halaman web untuk memakainya.")
+        return
 
     if not args.tanpa_rekaman:
         folder = config.REKAMAN_DIR / "kata"

@@ -1,6 +1,6 @@
 // Service worker: aplikasi tetap bisa dibuka offline setelah kunjungan pertama.
-// Strategi: file inti di-cache saat instal; permintaan lain "stale-while-revalidate".
-const CACHE = "isyarat-v1";
+// Strategi: ambil dari jaringan dulu (agar pembaruan kode langsung terpakai), cache hanya cadangan offline.
+const CACHE = "isyarat-v9";
 const INTI = [
   "./", "index.html", "manifest.webmanifest", "web/css/app.css", "web/ikon/ikon.svg",
   "web/js/app.js", "web/js/fitur.js", "web/js/inferensi.js", "web/js/penerjemah.js",
@@ -20,8 +20,14 @@ self.addEventListener("fetch", (e) => {
   const cdn = /cdn\.jsdelivr\.net|storage\.googleapis\.com/.test(url.host);
   if (url.origin !== location.origin && !cdn) return;
   e.respondWith(caches.open(CACHE).then(async (c) => {
-    const lama = await c.match(req);
-    const baru = fetch(req).then((r) => { if (r.ok && (r.type === "basic" || r.type === "cors")) c.put(req, r.clone()); return r; }).catch(() => lama);
-    return lama || baru;
+    try {
+      const r = await fetch(req);
+      if (r.ok && (r.type === "basic" || r.type === "cors")) c.put(req, r.clone());
+      return r;
+    } catch (err) {
+      const lama = await c.match(req);
+      if (lama) return lama;
+      throw err;
+    }
   }));
 });

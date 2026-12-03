@@ -1,6 +1,6 @@
 // Penyimpanan sampel rekaman di browser (IndexedDB) + ekspor ke struktur folder dataset
-// yang SAMA dengan scripts/rekam_data.py:  data/rekaman/<huruf|kata>/<LABEL>/<nama>_NNNN.npy
-// File .npy berisi float32 (2,21,3) untuk huruf atau (T,2,21,3) untuk kata, NaN = tangan tidak ada.
+// yang SAMA dengan scripts/rekam_data.py:  data/rekaman/<huruf|kata|huruf_gerak>/<LABEL>/<nama>_NNNN.npy
+// File .npy berisi float32 (2,21,3) untuk huruf atau (T,2,21,3) untuk kata & huruf_gerak, NaN = tangan tidak ada.
 
 import { datarKeRaw, rawKeDatar } from "./fitur.js";
 
@@ -32,10 +32,11 @@ async function tx(mode, fn) {
 
 export const Gudang = {
   /** tipe "huruf": frames = [raw]; tipe "kata": frames = [raw, raw, ...] */
-  async simpan({ tipe, label, nama, frames }) {
+  /** tipe "huruf_gerak": klip huruf (mis. R jentik, J, Z), durasi = lama klip dalam detik */
+  async simpan({ tipe, label, nama, frames, durasi = null }) {
     const data = new Float32Array(frames.length * 126);
     frames.forEach((r, i) => data.set(rawKeDatar(r), i * 126));
-    return tx("readwrite", (s) => s.add({ tipe, label, nama, waktu: Date.now(), n: frames.length, data: data.buffer }));
+    return tx("readwrite", (s) => s.add({ tipe, label, nama, waktu: Date.now(), n: frames.length, durasi, data: data.buffer }));
   },
   async semua(tipe = null) {
     const db = await bukaDB();
@@ -62,7 +63,8 @@ export function keSampel(item) {
   const a = new Float32Array(item.data);
   const frames = [];
   for (let i = 0; i < item.n; i++) frames.push(datarKeRaw(a, i * 126));
-  return item.tipe === "huruf" ? { label: item.label, raw: frames[0] } : { label: item.label, seq: frames };
+  const ext = !!item.ext;   // sampel dari dataset publik (file ext_*.npy)
+  return item.tipe === "huruf" ? { label: item.label, raw: frames[0], ext } : { label: item.label, seq: frames, ext };
 }
 
 /** Buat file .npy (format NumPy v1.0) dari Float32Array + shape. */

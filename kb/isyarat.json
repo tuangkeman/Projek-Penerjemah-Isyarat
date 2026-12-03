@@ -485,6 +485,186 @@
    "kelas_kata": "kata_benda",
    "kategori": "darurat",
    "saran_respon": "Bantu hubungi fasilitas kesehatan terdekat."
+  },
+  {
+   "id": "KITA",
+   "tipe": "kata",
+   "teks": "kita",
+   "kelas_kata": "kata_ganti",
+   "kategori": "orang"
+  },
+  {
+   "id": "KALIAN",
+   "tipe": "kata",
+   "teks": "kalian",
+   "kelas_kata": "kata_ganti",
+   "kategori": "orang"
+  },
+  {
+   "id": "MEREKA",
+   "tipe": "kata",
+   "teks": "mereka",
+   "kelas_kata": "kata_ganti",
+   "kategori": "orang"
+  },
+  {
+   "id": "BERAPA",
+   "tipe": "kata",
+   "teks": "berapa",
+   "kelas_kata": "kata_tanya",
+   "kategori": "pertanyaan"
+  },
+  {
+   "id": "KEMANA",
+   "tipe": "kata",
+   "teks": "ke mana",
+   "kelas_kata": "kata_tanya",
+   "kategori": "pertanyaan"
+  },
+  {
+   "id": "BERDIRI",
+   "tipe": "kata",
+   "teks": "berdiri",
+   "kelas_kata": "kata_kerja",
+   "kategori": "kegiatan"
+  },
+  {
+   "id": "DUDUK",
+   "tipe": "kata",
+   "teks": "duduk",
+   "kelas_kata": "kata_kerja",
+   "kategori": "kegiatan"
+  },
+  {
+   "id": "MANDI",
+   "tipe": "kata",
+   "teks": "mandi",
+   "kelas_kata": "kata_kerja",
+   "kategori": "kegiatan"
+  },
+  {
+   "id": "MELIHAT",
+   "tipe": "kata",
+   "teks": "melihat",
+   "kelas_kata": "kata_kerja",
+   "kategori": "kegiatan"
+  },
+  {
+   "id": "MEMBACA",
+   "tipe": "kata",
+   "teks": "membaca",
+   "kelas_kata": "kata_kerja",
+   "kategori": "kegiatan"
+  },
+  {
+   "id": "MENULIS",
+   "tipe": "kata",
+   "teks": "menulis",
+   "kelas_kata": "kata_kerja",
+   "kategori": "kegiatan"
+  },
+  {
+   "id": "TIDUR",
+   "tipe": "kata",
+   "teks": "tidur",
+   "kelas_kata": "kata_kerja",
+   "kategori": "kegiatan"
+  },
+  {
+   "id": "BINGUNG",
+   "tipe": "kata",
+   "teks": "bingung",
+   "kelas_kata": "kata_sifat",
+   "kategori": "keadaan"
+  },
+  {
+   "id": "MARAH",
+   "tipe": "kata",
+   "teks": "marah",
+   "kelas_kata": "kata_sifat",
+   "kategori": "keadaan"
+  },
+  {
+   "id": "SEDIH",
+   "tipe": "kata",
+   "teks": "sedih",
+   "kelas_kata": "kata_sifat",
+   "kategori": "keadaan"
+  },
+  {
+   "id": "SENANG",
+   "tipe": "kata",
+   "teks": "senang",
+   "kelas_kata": "kata_sifat",
+   "kategori": "keadaan"
+  },
+  {
+   "id": "SABAR",
+   "tipe": "kata",
+   "teks": "sabar",
+   "kelas_kata": "kata_sifat",
+   "kategori": "keadaan"
+  },
+  {
+   "id": "RAMAH",
+   "tipe": "kata",
+   "teks": "ramah",
+   "kelas_kata": "kata_sifat",
+   "kategori": "keadaan"
+  },
+  {
+   "id": "PENDEK",
+   "tipe": "kata",
+   "teks": "pendek",
+   "kelas_kata": "kata_sifat",
+   "kategori": "keadaan"
+  },
+  {
+   "id": "TINGGI",
+   "tipe": "kata",
+   "teks": "tinggi",
+   "kelas_kata": "kata_sifat",
+   "kategori": "keadaan"
+  },
+  {
+   "id": "APA_KABAR",
+   "tipe": "kata",
+   "teks": "apa kabar",
+   "kelas_kata": "sapaan",
+   "kategori": "sapaan",
+   "saran_respon": "Kabar baik, terima kasih!"
+  },
+  {
+   "id": "SELAMAT_PAGI",
+   "tipe": "kata",
+   "teks": "selamat pagi",
+   "kelas_kata": "sapaan",
+   "kategori": "sapaan",
+   "saran_respon": "Selamat pagi juga!"
+  },
+  {
+   "id": "SELAMAT_SIANG",
+   "tipe": "kata",
+   "teks": "selamat siang",
+   "kelas_kata": "sapaan",
+   "kategori": "sapaan",
+   "saran_respon": "Selamat siang juga!"
+  },
+  {
+   "id": "SELAMAT_SORE",
+   "tipe": "kata",
+   "teks": "selamat sore",
+   "kelas_kata": "sapaan",
+   "kategori": "sapaan",
+   "saran_respon": "Selamat sore juga!"
+  },
+  {
+   "id": "SELAMAT_MALAM",
+   "tipe": "kata",
+   "teks": "selamat malam",
+   "kelas_kata": "sapaan",
+   "kategori": "sapaan",
+   "saran_respon": "Selamat malam juga!"
   }
  ]
 }

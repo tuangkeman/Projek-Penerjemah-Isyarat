@@ -64,6 +64,7 @@
               <div class="segmen" role="radiogroup" aria-label="Mode isyarat">
                 <button role="radio" data-mode="alfabet" aria-checked="true">Alfabet A–Z</button>
                 <button role="radio" data-mode="kata" aria-checked="false">Kata</button>
+                <button role="radio" data-mode="campuran" aria-checked="false" title="Kata + ejaan huruf dalam satu kalimat, mis. PERKENALKAN NAMA SAYA L-E-V-I">Mode Campuran</button>
               </div>
               <div class="panggung-alat">
                 <button class="ikon-btn gelap" id="btnBalik" aria-label="Ganti kamera depan/belakang" title="Ganti kamera" hidden><svg><use href="#i-putar"/></svg></button>
@@ -152,10 +153,10 @@
           <form id="formRekam" class="form">
             <div class="baris-2">
               <label>Tipe
-                <select id="rTipe"><option value="huruf">Huruf (1 frame)</option><option value="kata">Kata (klip gerak)</option></select>
+                <select id="rTipe"><option value="huruf">Huruf (1 frame)</option><option value="huruf_gerak">Huruf (klip gerak)</option><option value="kata">Kata (klip gerak)</option></select>
               </label>
               <label>Label
-                <input id="rLabel" list="daftarLabel" required autocomplete="off" placeholder="mis. A atau MAKAN">
+                <input id="rLabel" list="daftarLabel" required autocomplete="off" placeholder="mis. A, MAKAN, atau _LAIN">
               </label>
             </div>
             <datalist id="daftarLabel"></datalist>
@@ -163,6 +164,7 @@
               <label>Nama perekam <input id="rNama" value="anggota" autocomplete="off"></label>
               <label>Jumlah sampel <input id="rJumlah" type="number" min="1" max="500" value="40" inputmode="numeric"></label>
             </div>
+            <p class="sub" id="rPetunjukGerak"><b>Huruf (klip gerak)</b>: rekam huruf A–Z sebagai klip pendek, cocok untuk huruf yang bergerak (mis. R jentikan, J, Z). Setelah merekam, tekan <b>Latih model alfabet</b>. Di mode Alfabet, klip yang bergerak dikenali dari gerakannya, sedangkan klip yang tangannya diam ikut menjadi contoh pose. Disimpan di folder <code>data/rekaman/huruf_gerak</code>.</p>
             <label id="rDurasiWrap" hidden>Durasi klip (detik) <input id="rDurasi" type="number" min="1" max="5" step="0.5" value="2" inputmode="decimal"></label>
             <button class="btn besar penuh" id="btnRekam" type="submit"><svg><use href="#i-rekam"/></svg><span>Mulai merekam</span></button>
             <div class="meter" aria-hidden="true"><span id="meterRekam"></span></div>
@@ -175,6 +177,7 @@
             <span class="pil" id="totalSampel">0 sampel</span>
           </div>
           <div class="gulir tinggi"><table class="tabel"><thead><tr><th>Tipe</th><th>Label</th><th class="angka">Sampel</th><th></th></tr></thead><tbody id="tabelDataset"></tbody></table></div>
+          <div id="pratinjauLabel" class="lihat-label" hidden></div>
           <div class="kendali">
             <button class="btn" id="btnLatihAlfabet">Latih model alfabet</button>
             <button class="btn" id="btnLatihKata">Latih model kata</button>
@@ -204,6 +207,7 @@
         <div class="segmen terang" role="radiogroup" aria-label="Mode video" id="modeVideo">
           <button role="radio" data-mode="alfabet" aria-checked="true">Alfabet</button>
           <button role="radio" data-mode="kata" aria-checked="false">Kata</button>
+          <button role="radio" data-mode="campuran" aria-checked="false">Mode Campuran</button>
         </div>
         <label class="unggah">
           <input type="file" id="inVideo" accept="video/*">
@@ -327,6 +331,21 @@
       </fieldset>
       <fieldset>
         <legend>Parameter inferensi</legend>
+        <label>Kepekaan mode Kata
+          <select id="aKepekaan">
+            <option value="cepat">Cepat: kata cepat keluar, lebih sering salah</option>
+            <option value="seimbang">Seimbang (disarankan)</option>
+            <option value="teliti">Teliti: hanya kata yang sangat yakin</option>
+          </select>
+        </label>
+        <label>Keseimbangan Mode Campuran
+          <select id="aKeseimbangan">
+            <option value="huruf">Lebih ke huruf (huruf cepat terbaca)</option>
+            <option value="seimbang">Seimbang (disarankan, tahan huruf ±1 detik)</option>
+            <option value="kata">Lebih ke kata (mengeja perlu ditahan lama)</option>
+          </select>
+        </label>
+        <p class="sub">Di mode Kata, aplikasi menunggu satu gerakan utuh selesai (tangan berhenti atau turun), baru menilai kata. Gerakan kecil atau yang tidak mirip kata mana pun diabaikan. Berlaku juga di mode <b>Campuran</b> (tangan diam = huruf, gerakan utuh = kata).</p>
         <div id="aParam"></div>
       </fieldset>
       <fieldset>

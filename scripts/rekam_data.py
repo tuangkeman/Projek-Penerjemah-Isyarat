@@ -8,6 +8,7 @@ memori dan menjaga privasi (poin etika untuk laporan).
 
   python scripts/rekam_data.py --tipe huruf --label A --jumlah 60
   python scripts/rekam_data.py --tipe kata  --label HALO --jumlah 30
+  python scripts/rekam_data.py --tipe huruf_gerak --label R --jumlah 20 --durasi 1.5
 
 Kontrol di jendela kamera:
   SPASI  : mulai merekam (huruf: ambil sampel beruntun | kata: rekam 1 klip)
@@ -35,7 +36,8 @@ def tulis(img, teks, y, warna=(255, 255, 255), skala=0.7):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--tipe", choices=["huruf", "kata"], required=True)
+    ap.add_argument("--tipe", choices=["huruf", "kata", "huruf_gerak"], required=True,
+                    help="huruf_gerak = huruf sebagai klip gerak (mis. R jentik, J, Z)")
     ap.add_argument("--label", required=True, help="mis. A atau HALO / TERIMA_KASIH")
     ap.add_argument("--jumlah", type=int, default=40)
     ap.add_argument("--durasi", type=float, default=2.0, help="detik per klip kata")

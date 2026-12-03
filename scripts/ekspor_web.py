@@ -67,6 +67,15 @@ def gabung_rekaman(tipe: str, npz_asal: Path | None, tujuan: Path) -> Path | Non
             continue
         X.append(a); y.append(f.parent.name.upper()); split.append("train" if ada_split else "none")
         n_rekaman[f.parent.name.upper()] = n_rekaman.get(f.parent.name.upper(), 0) + 1
+    if tipe == "alfabet":
+        # klip huruf (data/rekaman/huruf_gerak): klip yang diam ikut sebagai pose
+        from core.features import muat_klip_huruf
+        gerak, pose = muat_klip_huruf(config.REKAMAN_DIR / "huruf_gerak")
+        for label, raw in pose:
+            X.append(raw); y.append(label); split.append("train" if ada_split else "none")
+        if pose or gerak:
+            print(f"[info] data/rekaman/huruf_gerak: {len(pose)} pose dari klip diam, "
+                  f"{len(gerak)} klip bergerak (dikenali langsung oleh aplikasi web dari gerakannya)")
     if n_rekaman:
         print(f"[info] data/rekaman/{sub}: " + ", ".join(f"{k}={v}" for k, v in sorted(n_rekaman.items())))
     if not y:
@@ -84,6 +93,48 @@ def gabung_rekaman(tipe: str, npz_asal: Path | None, tujuan: Path) -> Path | Non
         Xa[:] = X
     np.savez(tujuan, X=Xa, y=np.array(y), split=np.array(split))
     return tujuan
+
+
+def latih_alfabet_v2(npz: Path, rasio_uji: float, n_aug: int = 4, k: int = 5) -> dict:
+    """Alfabet: fitur versi 2 (core.features.fitur_frame_v2) + cermin + augmentasi, KNN tanpa scaler.
+    Sama persis dengan pelatihan "Latih model alfabet" di browser."""
+    from sklearn.metrics import accuracy_score
+    from sklearn.model_selection import train_test_split
+    from sklearn.neighbors import KNeighborsClassifier
+    from core.features import augmentasi, cermin, fitur_frame_v2
+
+    d = np.load(npz, allow_pickle=True)
+    X, y = d["X"], np.array([str(v) for v in d["y"]])
+    rng = np.random.default_rng(42)
+
+    def perbanyak(idx):
+        F, Y = [], []
+        for i in idx:
+            v = [X[i], cermin(X[i])]
+            for a in range(n_aug):
+                v.append(augmentasi(v[a % 2], rng, sudut_maks=20, skala_maks=0.12, derau=0.005))
+            F += [fitur_frame_v2(r) for r in v]
+            Y += [y[i]] * len(v)
+        return np.array(F), np.array(Y)
+
+    idx = np.arange(len(y))
+    tr, te = train_test_split(idx, test_size=rasio_uji, stratify=y, random_state=42)
+    Xtr, ytr = perbanyak(tr)
+    knn = KNeighborsClassifier(k, weights="distance").fit(Xtr, ytr)
+    Xte = np.array([fitur_frame_v2(X[i]) for i in te])
+    Xte_c = np.array([fitur_frame_v2(cermin(X[i])) for i in te])
+    akurasi = accuracy_score(y[te], knn.predict(Xte))
+    akurasi_c = accuracy_score(y[te], knn.predict(Xte_c))
+    print(f"[ok] KNN fitur v2 akurasi={akurasi:.3f} akurasi_tangan_dibalik={akurasi_c:.3f}")
+    Xall, yall = perbanyak(idx)   # model akhir memakai semua data
+    knn = KNeighborsClassifier(k, weights="distance").fit(Xall, yall)
+    dim = Xall.shape[1]
+    return {"format": "isyarat-web-model", "versi": 1, "tipe": "alfabet", "algoritma": "KNN", "k": k,
+            "versi_fitur": 2, "kelas": [str(c) for c in knn.classes_], "dim": int(dim),
+            "dibuat": datetime.now().isoformat(timespec="seconds"), "sumber": "scripts/ekspor_web.py",
+            "akurasi": round(float(akurasi), 4), "akurasi_cermin": round(float(akurasi_c), 4),
+            "scaler": {"mean": f32(np.zeros(dim)), "scale": f32(np.ones(dim))},
+            "X": f32(knn._fit_X), "y": [int(v) for v in knn._y]}
 
 
 def ekspor_pipeline(model, tipe: str, info: dict) -> dict:
@@ -132,6 +183,8 @@ def main():
                     help="ukuran lapisan tersembunyi MLP (default alfabet 256 128, kata 192)")
     ap.add_argument("--out", default=None)
     ap.add_argument("--tanpa-rekaman", action="store_true", help="jangan ikutkan data/rekaman")
+    ap.add_argument("--fitur-lama", action="store_true",
+                    help="alfabet: pakai fitur versi 1 + MLP (default: fitur versi 2 + KNN, lebih akurat saat live)")
     args = ap.parse_args()
     out_path = Path(args.out) if args.out else FILE_WEB[args.tipe]
 
@@ -163,6 +216,12 @@ def main():
             args.data = str(gabungan)
             yy = np.load(gabungan, allow_pickle=True)["y"]
             args.rasio_uji = min(0.5, max(args.rasio_uji, (len(set(yy.tolist())) + 0.5) / len(yy)))
+        if args.tipe == "alfabet" and not args.fitur_lama:
+            data = latih_alfabet_v2(Path(args.data or asal), args.rasio_uji)
+            out_path.parent.mkdir(parents=True, exist_ok=True)
+            out_path.write_text(json.dumps(data, separators=(",", ":")))
+            print(f"[ok] Model web disimpan ke {out_path} ({out_path.stat().st_size / 1e6:.2f} MB)")
+            return
         siapkan = siapkan_alfabet if args.tipe == "alfabet" else siapkan_kata
         Xtr, ytr, Xte, yte, Xte_c = siapkan(args, rng)
         print(f"[info] latih {len(Xtr)} | uji {len(Xte)} | kelas {len(set(ytr.tolist()))} | dimensi {Xtr.shape[1]}")

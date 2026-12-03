@@ -141,6 +141,14 @@ def main():
             y.append(f.parent.name.upper())
             split.append("train")
             sumber.append("rekaman")
+        # klip huruf (data/rekaman/huruf_gerak): klip yang diam ikut sebagai pose
+        from core.features import muat_klip_huruf
+        gerak, pose = muat_klip_huruf(config.REKAMAN_DIR / "huruf_gerak")
+        for label, raw in pose:
+            X.append(raw); y.append(label); split.append("train"); sumber.append("rekaman_klip")
+        if gerak:
+            print(f"[info] {len(gerak)} klip huruf bergerak ({', '.join(sorted({l for l, _ in gerak}))}) "
+                  "hanya dipakai di aplikasi web (mode Alfabet mengenalinya dari gerakan).")
 
     if not X:
         sys.exit("[error] Tidak ada data. Periksa argumen --src.")
