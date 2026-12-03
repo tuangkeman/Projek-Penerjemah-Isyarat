@@ -184,3 +184,96 @@ export function rawKeDatar(raw) {
 export function datarKeRaw(a, offset = 0) {
   return [0, 1].map((i) => (Number.isNaN(a[offset + i * 63]) ? null : a.slice(offset + i * 63, offset + i * 63 + 63)));
 }
+
+// ---------------------------------------------------------------------------
+// FITUR VERSI 2 (alfabet): sama persis dengan fitur_frame_v2 di core/features.py.
+// Tangan diputar ke orientasi baku + sudut tekuk jari + jarak antar-ujung jari,
+// sehingga lebih tahan terhadap tangan miring, jarak, dan kedalaman (z) yang berubah.
+// ---------------------------------------------------------------------------
+const JARI = [[1, 2, 3, 4], [5, 6, 7, 8], [9, 10, 11, 12], [13, 14, 15, 16], [17, 18, 19, 20]];
+const UJUNG = [4, 8, 12, 16, 20];
+export const DIM_TANGAN_V2 = 42 + 21 + 15 + 15 + 2;
+export const DIM_STATIS_V2 = DIM_TANGAN_V2 * 2 + 4;
+
+function kosSudut(p, a, b, c) {
+  const u = [p[a][0] - p[b][0], p[a][1] - p[b][1], p[a][2] - p[b][2]];
+  const v = [p[c][0] - p[b][0], p[c][1] - p[b][1], p[c][2] - p[b][2]];
+  const n = Math.hypot(...u) * Math.hypot(...v);
+  return n > 1e-9 ? (u[0] * v[0] + u[1] * v[1] + u[2] * v[2]) / n : 1;
+}
+
+function fiturTanganV2(t, out, o) {
+  const p = [];
+  for (let j = 0; j < 21; j++) p.push([t[j * 3] - t[0], t[j * 3 + 1] - t[1], t[j * 3 + 2] - t[2]]);
+  let s = Math.hypot(p[9][0], p[9][1]);
+  s = s > 1e-6 ? s : 1;
+  for (const q of p) { q[0] /= s; q[1] /= s; q[2] /= s; }
+  const ang = Math.atan2(p[9][0], -p[9][1]);
+  const c = Math.cos(-ang); const si = Math.sin(-ang);
+  const p3 = p.map(([x, y, z]) => [x * c - y * si, x * si + y * c, z * 0.5]);
+  let k = o;
+  for (const q of p3) { out[k++] = q[0]; out[k++] = q[1]; }
+  for (const q of p3) out[k++] = q[2];
+  for (const f of JARI) {
+    const q = [0, ...f];
+    for (let i = 1; i < 4; i++) out[k++] = kosSudut(p, q[i - 1], q[i], q[i + 1]) * 1.5;
+  }
+  const d = (a, b) => Math.hypot(p3[a][0] - p3[b][0], p3[a][1] - p3[b][1], p3[a][2] - p3[b][2]);
+  for (let i = 0; i < 5; i++) for (let j = i + 1; j < 5; j++) out[k++] = d(UJUNG[i], UJUNG[j]) * 1.5;
+  for (const a of UJUNG) out[k++] = Math.hypot(...p3[a]) * 1.5;
+  out[k++] = Math.cos(ang) * 2;
+  out[k++] = Math.sin(ang) * 2;
+}
+
+export function fiturFrameV2(raw) {
+  const out = new Float32Array(DIM_STATIS_V2);
+  const sk = [];
+  for (let i = 0; i < 2; i++) {
+    if (!raw[i]) continue;
+    fiturTanganV2(raw[i], out, i * DIM_TANGAN_V2);
+    out[DIM_TANGAN_V2 * 2 + i] = 3;
+    sk.push(skala(raw[i]));
+  }
+  if (raw[0] && raw[1]) {
+    const s = (sk[0] + sk[1]) / 2;
+    out[DIM_TANGAN_V2 * 2 + 2] = (raw[1][0] - raw[0][0]) / s;
+    out[DIM_TANGAN_V2 * 2 + 3] = (raw[1][1] - raw[0][1]) / s;
+  }
+  return out;
+}
+
+/** Augmentasi seperti core/features.py augmentasi(): rotasi, skala, derau kecil (1 frame). */
+export function augmentasiFrame(raw, acak, sudutMaks = 20, skalaMaks = 0.12, derau = 0.005) {
+  const ada = raw.filter(Boolean);
+  if (!ada.length) return raw;
+  let cx = 0; let cy = 0; let n = 0;
+  for (const t of ada) for (let j = 0; j < 21; j++) { cx += t[j * 3]; cy += t[j * 3 + 1]; n++; }
+  cx /= n; cy /= n;
+  const a = ((acak() * 2 - 1) * sudutMaks * Math.PI) / 180;
+  const sk = 1 + (acak() * 2 - 1) * skalaMaks;
+  const c = Math.cos(a); const s = Math.sin(a);
+  const gauss = () => Math.sqrt(-2 * Math.log(acak() + 1e-12)) * Math.cos(2 * Math.PI * acak());
+  return raw.map((t) => {
+    if (!t) return null;
+    const r = new Float32Array(63);
+    for (let j = 0; j < 21; j++) {
+      const x = t[j * 3] - cx; const y = t[j * 3 + 1] - cy;
+      r[j * 3] = (x * c - y * s) * sk + cx + gauss() * derau;
+      r[j * 3 + 1] = (x * s + y * c) * sk + cy + gauss() * derau;
+      r[j * 3 + 2] = t[j * 3 + 2] + gauss() * derau;
+    }
+    return r;
+  });
+}
+
+/** Pembangkit acak dengan seed (hasil latihan bisa diulang). */
+export function acakSeed(seed = 42) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}

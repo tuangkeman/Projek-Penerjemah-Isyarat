@@ -4,7 +4,7 @@
 //   scaler: {mean, scale}, lapisan: [{W:[in x out], b}] (MLP) | k, X, y (KNN) }
 // Array numerik boleh berupa array biasa atau {dtype:"f32", shape, b64}.
 
-import { fiturFrame, fiturSekuens, cermin, cerminSekuens } from "./fitur.js";
+import { fiturFrame, fiturFrameV2, fiturSekuens, cermin, cerminSekuens, augmentasiFrame, acakSeed } from "./fitur.js";
 
 function dekode(a) {
   if (a && a.b64) {
@@ -33,6 +33,7 @@ export class ModelIsyarat {
     this.algoritma = json.algoritma;
     this.kelas = json.kelas;
     this.dim = json.dim;
+    this.versiFitur = json.versi_fitur || 1;
     this.mean = dekode(json.scaler.mean);
     this.scale = dekode(json.scaler.scale);
     if (this.algoritma === "MLP") {
@@ -43,10 +44,15 @@ export class ModelIsyarat {
       this.X = dekode(json.X);
       this.y = Int32Array.from(json.y.b64 ? dekode(json.y) : json.y);
       this.n = this.y.length;
+      this.ambang = json.ambang || null; // mode satu label: jarak tipikal antar-sampel
+      this.jarakTipikal = json.jarak_tipikal || null; // multi-label: untuk menolak bentuk yang belum pernah direkam
     } else {
       throw new Error(`Algoritma ${this.algoritma} belum didukung di browser`);
     }
   }
+
+  /** Fitur 1 frame sesuai versi fitur model (v1 lama atau v2 yang lebih tahan rotasi). */
+  fiturFrame(raw) { return this.versiFitur >= 2 ? fiturFrameV2(raw) : fiturFrame(raw); }
 
   standar(f) {
     const x = new Float32Array(this.dim);
@@ -86,6 +92,7 @@ export class ModelIsyarat {
   }
 
   probaKNN(x) {
+    if (this.ambang) return this.probaSatuLabel(x);
     const d = this.dim;
     const k = Math.min(this.k, this.n);
     const top = [];
@@ -101,7 +108,36 @@ export class ModelIsyarat {
     if (nol.length) nol.forEach(([, i]) => { p[this.y[i]] += 1; });
     else top.forEach(([s, i]) => { p[this.y[i]] += 1 / Math.sqrt(s); });
     const tot = p.reduce((a, b) => a + b, 0) || 1;
-    return p.map((v) => v / tot);
+    let mirip = 1;
+    if (this.jarakTipikal) {
+      // Bentuk yang jauh dari SEMUA rekaman tidak boleh diberi keyakinan tinggi (mis. "I 100%").
+      const r = Math.sqrt(top[0][0]) / (2 * this.jarakTipikal);
+      mirip = 1 / (1 + r ** 4);
+      this.miripTerakhir = mirip;
+    }
+    return p.map((v) => (v / tot) * mirip);
+  }
+
+  /** Mode satu label: seberapa mirip gerakan dengan rekaman (bukan perbandingan antar-label). */
+  jarakTerdekat(x, k, kecuali = -1) {
+    const d = this.dim;
+    const top = [];
+    for (let i = 0; i < this.n; i++) {
+      if (this.sumberIdx && this.sumberIdx[i] === kecuali) continue;
+      let s = 0;
+      const o = i * d;
+      for (let j = 0; j < d; j++) { const t = x[j] - this.X[o + j]; s += t * t; }
+      top.push(Math.sqrt(s));
+    }
+    top.sort((a, b) => a - b);
+    const kk = Math.min(k, top.length);
+    return top.slice(0, kk).reduce((a, b) => a + b, 0) / kk;
+  }
+
+  probaSatuLabel(x) {
+    const r = this.jarakTerdekat(x, 3) / this.ambang;
+    const p = 1 / (1 + r ** 4); // r=1 (jarak tipikal) -> 0.5, lebih dekat -> mendekati 1
+    return [p, 1 - p];
   }
 
   /** -> [label, confidence, top3[[label, p]]] (sama dengan ModelIsyarat.prediksi di Python). */
@@ -112,18 +148,34 @@ export class ModelIsyarat {
   }
 }
 
-/** Latih KNN dari sampel rekaman di browser (dengan augmentasi cermin, seperti latih_model.py). */
+/** Latih KNN dari sampel rekaman di browser.
+ * Alfabet: fitur versi 2 + cermin + 4 augmentasi rotasi/skala per sampel, tanpa standardisasi
+ * (hasil uji: jauh lebih tahan kondisi kamera langsung dibanding fitur lama).
+ * Kata: fitur sekuens + cermin, dengan standardisasi (seperti latih_model.py). */
 export function latihKNN(tipe, sampel, k = 5) {
   const X = [];
   const yLabel = [];
-  for (const s of sampel) {
-    const varian = tipe === "alfabet" ? [s.raw, cermin(s.raw)] : [s.seq, cerminSekuens(s.seq)];
+  const sumber = [];
+  const acak = acakSeed(42);
+  // Seimbangkan: label dengan sampel jauh lebih banyak (mis. I=100) tidak boleh mendominasi tetangga.
+  const MAKS = 40;
+  const perLabel = {};
+  for (const s of sampel) (perLabel[s.label] = perLabel[s.label] || []).push(s);
+  sampel = Object.values(perLabel).flatMap((arr) => (arr.length <= MAKS ? arr
+    : Array.from({ length: MAKS }, (_, i) => arr[Math.floor((i * arr.length) / MAKS)])));
+  for (const [si, s] of sampel.entries()) {
+    let varian;
+    if (tipe === "alfabet") {
+      varian = [s.raw, cermin(s.raw)];
+      for (let a = 0; a < 4; a++) varian.push(augmentasiFrame(varian[a % 2], acak));
+    } else varian = [s.seq, cerminSekuens(s.seq)];
     for (const v of varian) {
-      const f = tipe === "alfabet" ? fiturFrame(v) : fiturSekuens(v);
-      if (f) { X.push(f); yLabel.push(s.label); }
+      const f = tipe === "alfabet" ? fiturFrameV2(v) : fiturSekuens(v);
+      if (f) { X.push(f); yLabel.push(s.label); sumber.push(si); }
     }
   }
   if (!X.length) throw new Error("Belum ada sampel yang valid untuk dilatih.");
+  const pakaiSkala = tipe !== "alfabet";
   const kelas = [...new Set(yLabel)].sort();
   const dim = X[0].length;
   const n = X.length;
@@ -132,10 +184,26 @@ export function latihKNN(tipe, sampel, k = 5) {
   for (const f of X) for (let j = 0; j < dim; j++) mean[j] += f[j] / n;
   for (const f of X) for (let j = 0; j < dim; j++) scale[j] += (f[j] - mean[j]) ** 2 / n;
   for (let j = 0; j < dim; j++) { const s = Math.sqrt(scale[j]); scale[j] = s > 1e-12 ? s : 1; }
+  if (!pakaiSkala) { mean.fill(0); scale.fill(1); }
   const Xs = new Float32Array(n * dim);
   X.forEach((f, i) => { for (let j = 0; j < dim; j++) Xs[i * dim + j] = (f[j] - mean[j]) / scale[j]; });
+  let ambang = null;
+  if (kelas.length === 1) {
+    // Satu label saja: hitung jarak tipikal tiap sampel ke sampel LAIN (bukan dirinya/cerminnya),
+    // dipakai sebagai batas "cukup mirip". Kelas kedua "_LAIN" = gerakan lain.
+    const tmp = new ModelIsyarat({ format: "isyarat-web-model", tipe, algoritma: "KNN", kelas, dim, k,
+      scaler: { mean: enkode(mean), scale: enkode(scale) }, X: enkode(Xs), y: yLabel.map(() => 0) });
+    tmp.sumberIdx = sumber;
+    const jarak = [];
+    for (let i = 0; i < n; i++) jarak.push(tmp.jarakTerdekat(Xs.subarray(i * dim, (i + 1) * dim), 3, sumber[i]));
+    jarak.sort((a, b) => a - b);
+    ambang = 1.3 * jarak[Math.floor(jarak.length * 0.8)] || 1;
+    kelas.push("_LAIN");
+  }
+  const jarakTipikal = null;
   const json = {
-    format: "isyarat-web-model", versi: 1, tipe, algoritma: "KNN", k, kelas, dim,
+    format: "isyarat-web-model", versi: 1, tipe, algoritma: "KNN", k, kelas, dim, ambang, jarak_tipikal: jarakTipikal,
+    versi_fitur: tipe === "alfabet" ? 2 : 1,
     dibuat: new Date().toISOString(), sumber: "rekaman browser", n_sampel: sampel.length,
     scaler: { mean: enkode(mean), scale: enkode(scale) },
     X: enkode(Xs), y: yLabel.map((l) => kelas.indexOf(l)),

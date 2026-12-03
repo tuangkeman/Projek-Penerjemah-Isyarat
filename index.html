@@ -155,7 +155,7 @@
                 <select id="rTipe"><option value="huruf">Huruf (1 frame)</option><option value="kata">Kata (klip gerak)</option></select>
               </label>
               <label>Label
-                <input id="rLabel" list="daftarLabel" required autocomplete="off" placeholder="mis. A atau MAKAN">
+                <input id="rLabel" list="daftarLabel" required autocomplete="off" placeholder="mis. A, MAKAN, atau _LAIN">
               </label>
             </div>
             <datalist id="daftarLabel"></datalist>
@@ -163,6 +163,7 @@
               <label>Nama perekam <input id="rNama" value="anggota" autocomplete="off"></label>
               <label>Jumlah sampel <input id="rJumlah" type="number" min="1" max="500" value="40" inputmode="numeric"></label>
             </div>
+            <p class="sub" id="rPetunjukGerak"><b>Huruf yang bergerak</b> (mis. R jentikan, J, Z): pilih tipe <b>Kata</b> dan isi label hurufnya (mis. <code>R</code>). Rekaman ini otomatis dipakai di mode Alfabet saat tangan bergerak. Jangan rekam huruf bergerak sebagai tipe Huruf.</p>
             <label id="rDurasiWrap" hidden>Durasi klip (detik) <input id="rDurasi" type="number" min="1" max="5" step="0.5" value="2" inputmode="decimal"></label>
             <button class="btn besar penuh" id="btnRekam" type="submit"><svg><use href="#i-rekam"/></svg><span>Mulai merekam</span></button>
             <div class="meter" aria-hidden="true"><span id="meterRekam"></span></div>
@@ -175,6 +176,7 @@
             <span class="pil" id="totalSampel">0 sampel</span>
           </div>
           <div class="gulir tinggi"><table class="tabel"><thead><tr><th>Tipe</th><th>Label</th><th class="angka">Sampel</th><th></th></tr></thead><tbody id="tabelDataset"></tbody></table></div>
+          <div id="pratinjauLabel" class="lihat-label" hidden></div>
           <div class="kendali">
             <button class="btn" id="btnLatihAlfabet">Latih model alfabet</button>
             <button class="btn" id="btnLatihKata">Latih model kata</button>
