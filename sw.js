@@ -1,6 +1,6 @@
 // Service worker: aplikasi tetap bisa dibuka offline setelah kunjungan pertama.
 // Strategi: ambil dari jaringan dulu (agar pembaruan kode langsung terpakai), cache hanya cadangan offline.
-const CACHE = "isyarat-v9";
+const CACHE = "isyarat-v10";
 const INTI = [
   "./", "index.html", "manifest.webmanifest", "web/css/app.css", "web/ikon/ikon.svg",
   "web/js/app.js", "web/js/fitur.js", "web/js/inferensi.js", "web/js/penerjemah.js",

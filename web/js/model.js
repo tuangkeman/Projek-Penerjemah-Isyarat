@@ -215,14 +215,17 @@ export function latihKNN(tipe, sampel, k = 5, opsi = {}) {
     ambang = 1.3 * jarak[Math.floor(jarak.length * 0.8)] || 1;
     kelas.push("_LAIN");
   }
-  // Alfabet multi-label: jarak tipikal antar-sampel BERBEDA (leave-one-out) dipakai untuk menolak
-  // bentuk tangan yang belum pernah direkam (confidence turun, bukan dipaksa jadi huruf terdekat).
+  // Multi-label (alfabet DAN kata): jarak tipikal antar-sampel BERBEDA (leave-one-out) dipakai untuk
+  // menolak bentuk/gerakan yang belum pernah direkam (confidence turun, bukan dipaksa jadi label terdekat).
+  // Tanpa ini KNN hanya menghitung suara tetangga, jadi gerakan APA PUN selalu jadi "TIDAK 100%"
+  // selama 5 tetangga terdekatnya kebetulan sama-sama TIDAK, sejauh apa pun jaraknya.
   let jarakTipikal = null;
-  if (tipe === "alfabet" && kelas.length > 1) {
+  if (ambang === null && kelas.length > 1) {
     const tmp = new ModelIsyarat({ format: "isyarat-web-model", tipe, algoritma: "KNN", kelas, dim, k,
       scaler: { mean: enkode(mean), scale: enkode(scale) }, X: enkode(Xs), y: yLabel.map((l) => kelas.indexOf(l)) });
     tmp.sumberIdx = sumber;
-    const langkah = Math.max(1, Math.floor(n / 300));   // contoh ~300 sampel agar pelatihan tetap cepat
+    const maksContoh = tipe === "alfabet" ? 300 : 120;   // fitur kata sangat panjang, contoh lebih sedikit agar cepat
+    const langkah = Math.max(1, Math.floor(n / maksContoh));
     const jarak = [];
     for (let i = 0; i < n; i += langkah) jarak.push(tmp.jarakTerdekat(Xs.subarray(i * dim, (i + 1) * dim), 3, sumber[i]));
     jarak.sort((a, b) => a - b);
