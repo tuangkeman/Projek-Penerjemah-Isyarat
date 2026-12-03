@@ -24,6 +24,7 @@ export const KESEIMBANGAN_CAMPURAN = {
 };
 const ENERGI_MULAI = 5;      // gerakan disengaja (diam/getaran deteksi biasanya 0-3)
 const ENERGI_DIAM = 4;
+const JEDA_KATA_SAMA = 2.0;  // kata yang sama dalam jeda ini dianggap sisa gerakan yang sama (bukan diulang sengaja)
 const MAKS_SEGMEN_DETIK = 3.5;
 const PRA_REKAM_DETIK = 0.3;  // frame sebelum gerakan terdeteksi ikut disimpan
 const TANGAN_HILANG_DETIK = 0.25;
@@ -94,6 +95,7 @@ export class Penerjemah {
     this.riwayatPanjang = [];
     this.statisDicoba = false;
     this.tampil = null;
+    this.kataAkhir = null; this.tKataAkhir = -999;
     this.kepekaan = this.kepekaan || "seimbang";
     this.keseimbangan = this.keseimbangan || "seimbang";
     this.panjangEja = 0; this.tHurufTerakhir = -99;
@@ -185,7 +187,7 @@ export class Penerjemah {
     this.top3 = top3;
     if (conf < P.ambang_huruf) {
       const asing = (this.model.alfabet.miripTerakhir ?? 1) < 0.5;
-      kosong(asing ? "Bentuk tangan ini belum mirip rekaman mana pun. Rekam huruf ini di tab Rekam data."
+      kosong(asing ? "Bentuk tangan ini belum ada"
         : `Kepercayaan belum memenuhi batas (${Math.round(conf * 100)}%)`, conf);
       return;
     }
@@ -333,6 +335,13 @@ export class Penerjemah {
       if (tangan) hurufDiam();
       return;
     }
+    // tangan naik pelan ke bentuk huruf lalu ditahan: gerakan naiknya bukan kata. Bentuk akhir yang sudah sangat
+    // dikenali sebagai huruf + gerakan di bawah 1 dtk -> baca sebagai huruf, bukan kata.
+    if (!singkat && !kataKecil && best && best.jenis === "kata" && durasiGerakC < 1.0 && hurufAkhir() >= 0.9) {
+      this.kunciHuruf = false;
+      if (tangan) hurufDiam();
+      return;
+    }
     if (!best || best.conf < K.yakin || best.selisih < K.selisih) {
       this.pesanTahan = [best ? `Belum yakin (${best.label.replace(/_/g, " ")}? ${Math.round(best.conf * 100)}%). Ulangi lebih jelas.` : "Gerakan tidak dikenali.", t + 1.8];
       kosong(this.pesanTahan[0]);
@@ -340,7 +349,11 @@ export class Penerjemah {
       return;
     }
     this.top3 = best.top3;
+    if (best.jenis === "kata" && best.label === this.kataAkhir && t - this.tKataAkhir < JEDA_KATA_SAMA) {
+      this.kunciHuruf = true; kosong(); return;   // kata kembar: sisa gerakan sebelumnya, abaikan
+    }
     if (best.jenis === "kata") {
+      this.kataAkhir = best.label; this.tKataAkhir = t;
       // satu huruf yang masuk tepat sebelum kata hampir selalu pose awal kata itu: buang
       if (B.buangHurufTunggal && wm.buffer_huruf.length === 1) {
         this.catat([{ aturan: "C01", nama: "Huruf nyasar dibuang", penjelasan: "", detail: [`huruf '${wm.buffer_huruf}' sebelum kata ${best.label} dianggap awal gerakan`], konflik: [] }], t);
@@ -488,7 +501,9 @@ export class Penerjemah {
         : `Belum yakin (${best.label.startsWith("_") ? "gerakan lain" : `${best.label.replace(/_/g, " ")}? ${Math.round(best.conf * 100)}%`}). Ulangi lebih jelas.`);
       return;
     }
-    // satu gerakan utuh = satu kata; kata yang sama boleh diulang di gerakan berikutnya
+    // kata yang sama persis dalam JEDA_KATA_SAMA detik = sisa gerakan yang sama, bukan kata baru
+    if (best.label === this.kataAkhir && t - this.tKataAkhir < JEDA_KATA_SAMA) return;
+    this.kataAkhir = best.label; this.tKataAkhir = t;
     this.terimaKata(best, t);
   }
 

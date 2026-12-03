@@ -215,7 +215,19 @@ export function latihKNN(tipe, sampel, k = 5, opsi = {}) {
     ambang = 1.3 * jarak[Math.floor(jarak.length * 0.8)] || 1;
     kelas.push("_LAIN");
   }
-  const jarakTipikal = null;
+  // Alfabet multi-label: jarak tipikal antar-sampel BERBEDA (leave-one-out) dipakai untuk menolak
+  // bentuk tangan yang belum pernah direkam (confidence turun, bukan dipaksa jadi huruf terdekat).
+  let jarakTipikal = null;
+  if (tipe === "alfabet" && kelas.length > 1) {
+    const tmp = new ModelIsyarat({ format: "isyarat-web-model", tipe, algoritma: "KNN", kelas, dim, k,
+      scaler: { mean: enkode(mean), scale: enkode(scale) }, X: enkode(Xs), y: yLabel.map((l) => kelas.indexOf(l)) });
+    tmp.sumberIdx = sumber;
+    const langkah = Math.max(1, Math.floor(n / 300));   // contoh ~300 sampel agar pelatihan tetap cepat
+    const jarak = [];
+    for (let i = 0; i < n; i += langkah) jarak.push(tmp.jarakTerdekat(Xs.subarray(i * dim, (i + 1) * dim), 3, sumber[i]));
+    jarak.sort((a, b) => a - b);
+    jarakTipikal = jarak[Math.floor(jarak.length * 0.8)] || null;
+  }
   const json = {
     format: "isyarat-web-model", versi: 1, tipe, algoritma: "KNN", k, kelas, dim, ambang, jarak_tipikal: jarakTipikal,
     versi_fitur: tipe === "alfabet" ? 2 : 1,

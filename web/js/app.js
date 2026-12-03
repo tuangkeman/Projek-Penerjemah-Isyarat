@@ -180,11 +180,9 @@ async function latihPribadi(tipe, diam = false) {
   if (tipe === "alfabet") {
     // Huruf yang sudah direkam sebagai gerakan (tipe Kata, mis. R) tidak dipakai lagi sebagai pose diam,
     // karena 1 frame dari tengah gerakan bisa mirip huruf lain (R jentikan terlihat seperti C).
-    const gerakLabel = new Set((await latihGerak())?.kelas || []);
-    const sebelum = items.length;
-    items = items.filter((i) => !gerakLabel.has(i.label));
-    tambahan = (await klipHuruf()).diam.filter((s) => !gerakLabel.has(s.label)).flatMap(framesDariKlip);
-    if (!diam && items.length < sebelum) toast(`Rekaman diam untuk ${[...gerakLabel].filter((k) => !k.startsWith("_")).join(", ")} diabaikan karena sudah ada versi gerakannya.`, 5000);
+    await latihGerak();
+    // Rekaman bertipe "Huruf" (diam) sengaja direkam sebagai pose, jadi TIDAK dibuang walau huruf itu juga punya versi gerak (mis. J).
+    tambahan = (await klipHuruf()).diam.flatMap(framesDariKlip);
   }
   if (tipe === "kata") {
     const g = await latihGerak();
