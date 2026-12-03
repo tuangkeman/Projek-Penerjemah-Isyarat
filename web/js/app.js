@@ -10,7 +10,7 @@ const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const persen = (p) => `${Math.round(p * 100)}%`;
-const label = (id) => String(id || "").replace(/_/g, " ");
+const label = (id) => (id === "_LAIN" ? "Gerakan lain" : String(id || "").replace(/_/g, " "));
 
 // ---------------- pengaturan ----------------
 const BAWAAN = {
@@ -44,7 +44,7 @@ function toast(pesan, ms = 3200) {
 const S = {
   kb: null, pen: null, pelacak: null, kamera: new Kamera($("#video")),
   model: { folder: { alfabet: null, kata: null }, pribadi: { alfabet: null, kata: null }, berkas: { alfabet: null, kata: null } },
-  aktif: { alfabet: null, kata: null },
+  aktif: { alfabet: null, kata: null, gerak: null },
   view: "terjemah", kameraDiinginkan: false, loopId: 0,
   ema: 0, tDeteksi: 0, fpsHitung: 0, fpsT: 0, fps: 0, tRender: 0, terucap: "", jumlahKonfirmasi: 0,
   rekam: null, rawTerakhir: null,
@@ -81,13 +81,14 @@ function aktifkanModel() {
   for (const g of Object.values(S.model)) { lengkapiKB(g.alfabet); lengkapiKB(g.kata); }
   S.aktif.alfabet = pilihModel("alfabet");
   S.aktif.kata = pilihModel("kata");
+  S.aktif.gerak = S.model.pribadi.gerak || null;
   if (S.pen) S.pen.model = S.aktif;
   const a = S.aktif.alfabet; const k = S.aktif.kata;
   const el = $("#statusModel");
   const n = (a ? 1 : 0) + (k ? 1 : 0);
   el.className = `pil ${n === 2 ? "ok" : n ? "" : "peringatan"}`;
   el.textContent = n === 2 ? "Model siap" : n ? `Model ${a ? "alfabet" : "kata"} siap` : "Belum ada model";
-  el.title = `Alfabet: ${namaModel(a)} | Kata: ${namaModel(k)}`;
+  el.title = `Alfabet: ${namaModel(a)} | Kata: ${namaModel(k)}${S.aktif.gerak ? ` | Huruf bergerak: ${S.aktif.gerak.kelas.filter((x) => !x.startsWith("_")).join(", ")}` : ""}`;
   ["Alfabet", "Kata"].forEach((T) => {
     const tipe = T.toLowerCase();
     const sel = $(`#aModel${T}`);
@@ -96,7 +97,7 @@ function aktifkanModel() {
   });
   perbaruiSampul();
 }
-const namaModel = (m) => (m ? `${m.algoritma} · ${m.kelas.length} kelas · ${m.sumber === "pribadi" ? "dari rekaman (browser + data/rekaman)" : m.sumber}` : "belum tersedia");
+const namaModel = (m) => (m ? `${m.algoritma} · ${m.kelas.filter((k) => !k.startsWith("_")).length} label · ${m.sumber === "pribadi" ? "dari rekaman (browser + data/rekaman)" : m.sumber}` : "belum tersedia");
 
 /** Sampel dari folder data/rekaman (dibaca jalankan_web.py menjadi data/rekaman/rekaman_web.json). */
 async function muatRekamanFolder() {
@@ -120,25 +121,48 @@ async function muatRekamanFolder() {
 function lengkapiKB(model) {
   if (!model || !S.kb) return;
   for (const id of model.kelas) {
-    if (S.kb.frames[id]) continue;
+    if (S.kb.frames[id] || id.startsWith("_")) continue;
     const teks = id.toLowerCase().replace(/_/g, " ");
     S.kb.frames[id] = { id, tipe: model.tipe === "alfabet" ? "huruf" : "kata", teks, kelas_kata: null, kategori: "umum", otomatis: true };
     if (model.tipe === "kata") teks.split(/\s+/).forEach((w) => S.kb.leksikon.add(w));
   }
 }
 
+/** Label rekaman "kata" yang sebenarnya huruf (mis. R, J, Z) = huruf bergerak. */
+const hurufGerak = (lbl) => S.kb?.frame(lbl)?.tipe === "huruf";
+
+/** Model huruf bergerak: dari rekaman tipe Kata berlabel huruf (R, J, Z, ...). Dipakai di mode Alfabet. */
+async function latihGerak() {
+  const items = [...(await Gudang.semua("kata").catch(() => [])), ...(S.rekamanFolder?.kata || [])].filter((i) => hurufGerak(i.label));
+  S.model.pribadi.gerak = items.length >= 3 ? latihKNN("kata", items.map(keSampel)) : null;
+  S.aktif.gerak = S.model.pribadi.gerak;
+  return S.model.pribadi.gerak;
+}
+
 async function latihPribadi(tipe, diam = false) {
   const t = tipe === "alfabet" ? "huruf" : "kata";
-  const items = [...(await Gudang.semua(t).catch(() => [])), ...(S.rekamanFolder?.[t] || [])];
+  let items = [...(await Gudang.semua(t).catch(() => [])), ...(S.rekamanFolder?.[t] || [])];
+  if (tipe === "alfabet") {
+    // Huruf yang sudah direkam sebagai gerakan (tipe Kata, mis. R) tidak dipakai lagi sebagai pose diam,
+    // karena 1 frame dari tengah gerakan bisa mirip huruf lain (R jentikan terlihat seperti C).
+    const gerakLabel = new Set((await latihGerak())?.kelas || []);
+    const sebelum = items.length;
+    items = items.filter((i) => !gerakLabel.has(i.label));
+    if (!diam && items.length < sebelum) toast(`Rekaman diam untuk ${[...gerakLabel].filter((k) => !k.startsWith("_")).join(", ")} diabaikan karena sudah ada versi gerakannya.`, 5000);
+  }
+  if (tipe === "kata") {
+    const g = await latihGerak();
+    if (g && !diam) {
+      await latihPribadi("alfabet", true);   // buang pose diam huruf yang kini punya versi gerakan
+      toast(`Huruf bergerak siap: ${g.kelas.filter((k) => !k.startsWith("_")).join(", ")} (dipakai di mode Alfabet).`, 5000);
+    }
+    items = items.filter((i) => !hurufGerak(i.label));
+  }
   const label = new Set(items.map((i) => i.label));
-  if (!items.length || label.size < 2) {
+  if (items.length < 3) {
     S.model.pribadi[tipe] = null;
     aktifkanModel();
-    if (!diam) {
-      toast(label.size === 1
-        ? `Baru ada 1 label ${t} (${[...label][0]}). Model butuh minimal 2 label berbeda untuk membandingkan, rekam 1 label lagi.`
-        : `Belum ada sampel ${t}. Rekam minimal 2 label berbeda dulu.`, 6000);
-    }
+    if (!diam) toast(`Belum cukup sampel ${t}. Rekam minimal 3 sampel (disarankan 15+ per label).`, 6000);
     return null;
   }
   const t0 = performance.now();
@@ -146,7 +170,8 @@ async function latihPribadi(tipe, diam = false) {
   S.model.pribadi[tipe] = m;
   lengkapiKB(m);
   aktifkanModel();
-  if (!diam) toast(`Model ${tipe} dilatih: ${items.length} sampel, ${label.size} label (${Math.round(performance.now() - t0)} ms). Pilih mode ${tipe === "alfabet" ? "Alfabet" : "Kata"} di tab Terjemah.`, 5000);
+  if (!diam && label.size === 1) toast(`Model ${tipe} dilatih dengan 1 label (${[...label][0]}): isyarat dikenali bila mirip rekaman. Tambah label lain agar lebih akurat.`, 6000);
+  else if (!diam) toast(`Model ${tipe} dilatih: ${items.length} sampel, ${label.size} label (${Math.round(performance.now() - t0)} ms). Pilih mode ${tipe === "alfabet" ? "Alfabet" : "Kata"} di tab Terjemah.`, 5000);
   return m;
 }
 
@@ -400,7 +425,7 @@ async function mulaiRekam() {
     target: Math.max(1, +$("#rJumlah").value || 20), durasi: Math.max(1, +$("#rDurasi").value || 2),
     terekam: 0, f: 0, klip: null, tHitung: performance.now() / 1000 + 3,
   };
-  if (S.kb && !S.kb.frame(lbl)) toast(`Catatan: "${lbl}" belum ada di kb/isyarat.json, tambahkan agar bisa dipakai di kalimat.`, 5000);
+  if (S.kb && !S.kb.frame(lbl) && !lbl.startsWith("_")) toast(`Catatan: "${lbl}" belum ada di kb/isyarat.json, tambahkan agar bisa dipakai di kalimat.`, 5000);
   const b = $("#btnRekam");
   b.classList.add("merekam");
   b.querySelector("span").textContent = "Hentikan";
@@ -483,12 +508,43 @@ async function renderDataset() {
   const baris = Object.entries(grup).sort();
   $("#totalSampel").textContent = `${items.length + folder.length} sampel`;
   const peringatan = ["huruf", "kata"].map((t) => [t, new Set(baris.filter(([k]) => k.startsWith(t + "|")).map(([k]) => k))])
-    .filter(([, set]) => set.size === 1).map(([t]) => `<tr><td colspan="4"><div class="pesan info">Baru 1 label ${t}. Rekam minimal 1 label ${t} lain supaya model bisa dilatih.</div></td></tr>`).join("");
+    .filter(([, set]) => set.size === 1).map(([t]) => `<tr><td colspan="4"><div class="pesan info">Baru 1 label ${t}: model hanya mengecek "mirip atau tidak". Rekam label ${t} lain agar lebih akurat.</div></td></tr>`).join("");
   $("#tabelDataset").innerHTML = baris.length ? peringatan + baris.map(([k, n]) => {
     const [tipe, lbl] = k.split("|");
     const asal = [n.b ? `${n.b} browser` : "", n.f ? `${n.f} folder` : ""].filter(Boolean).join(" + ");
-    return `<tr><td>${tipe}</td><td>${esc(label(lbl))}</td><td class="angka">${asal}</td><td class="angka">${n.b ? `<button class="btn sekunder" data-hapus="${esc(k)}" aria-label="Hapus sampel browser ${esc(lbl)}">Hapus</button>` : ""}</td></tr>`;
+    return `<tr><td>${tipe}</td><td>${esc(label(lbl))}</td><td class="angka">${asal}</td><td class="angka"><button class="btn sekunder" data-lihat="${esc(k)}" aria-label="Lihat bentuk tangan ${esc(lbl)}">Lihat</button> ${n.b ? `<button class="btn sekunder" data-hapus="${esc(k)}" aria-label="Hapus sampel browser ${esc(lbl)}">Hapus</button>` : ""}</td></tr>`;
   }).join("") : '<tr><td colspan="4" class="sub">Belum ada rekaman. Pilih label lalu tekan Mulai merekam.</td></tr>';
+}
+
+/** Tampilkan bentuk tangan yang tersimpan untuk satu label, agar rekaman yang keliru mudah terlihat. */
+async function lihatLabel(k) {
+  const [tipe, lbl] = k.split("|");
+  const semua = [...(await Gudang.semua(tipe).catch(() => [])), ...(S.rekamanFolder?.[tipe] || [])].filter((x) => x.label === lbl);
+  const pilih = [0, 0.33, 0.66, 0.99].map((f) => semua[Math.floor(f * (semua.length - 1))]).filter(Boolean);
+  const kotak = $("#pratinjauLabel");
+  kotak.hidden = false;
+  kotak.innerHTML = `<div class="kepala-kartu"><h3>Bentuk tangan "${esc(label(lbl))}" (${semua.length} sampel)</h3><button class="btn sekunder kecil" type="button" data-tutup>Tutup</button></div>
+    <p class="sub">Ditampilkan seperti di layar (dicerminkan). Pastikan bentuknya sama dengan cara kamu mengisyaratkan huruf ini. Kalau beda, hapus lalu rekam ulang.</p>
+    <div class="grid-lihat">${pilih.map(() => "<canvas></canvas>").join("")}</div>`;
+  kotak.querySelector("[data-tutup]").onclick = () => { kotak.hidden = true; };
+  [...kotak.querySelectorAll("canvas")].forEach((cv, i) => {
+    const smp = keSampel(pilih[i]);
+    const raw = smp.raw || smp.seq[Math.floor(smp.seq.length / 2)];
+    const ada = raw.filter(Boolean);
+    if (!ada.length) return;
+    let x0 = 1, x1 = 0, y0 = 1, y1 = 0;
+    for (const t of ada) for (let j = 0; j < 21; j++) { x0 = Math.min(x0, t[j * 3]); x1 = Math.max(x1, t[j * 3]); y0 = Math.min(y0, t[j * 3 + 1]); y1 = Math.max(y1, t[j * 3 + 1]); }
+    const sz = Math.max(x1 - x0, y1 - y0) * 1.25 || 1;
+    const cx = (x0 + x1) / 2; const cy = (y0 + y1) / 2;
+    const norm = raw.map((t) => {
+      if (!t) return null;
+      const r = new Float32Array(t);
+      for (let j = 0; j < 21; j++) { r[j * 3] = 1 - ((t[j * 3] - cx) / sz + 0.5); r[j * 3 + 1] = (t[j * 3 + 1] - cy) / sz + 0.5; }
+      return r;
+    });
+    requestAnimationFrame(() => gambarKerangka(cv, norm));
+  });
+  kotak.scrollIntoView({ behavior: "smooth", block: "nearest" });
 }
 
 // ---------------- foto & video ----------------
@@ -506,7 +562,7 @@ async function prosesFoto(file) {
     if (!adaTangan(raw)) { hasil.innerHTML = '<div class="pesan info">Tangan tidak terdeteksi. Coba foto lebih terang atau tangan lebih dekat.</div>'; return; }
     const m = S.aktif.alfabet;
     if (!m) { hasil.innerHTML = `<div class="pesan info">${jumlahTangan(raw)} tangan terdeteksi, tetapi model alfabet belum ada.</div>`; return; }
-    const [l, c, top3] = m.prediksi(fiturFrame(raw));
+    const [l, c, top3] = m.prediksi(m.fiturFrame(raw));
     const ragu = c < S.kb.parameter.ambang_huruf;
     hasil.innerHTML = `<div class="hasil-sim">${esc(label(l))} <span class="sub">${persen(c)} yakin</span></div>
       ${telapakTerbuka(raw) ? '<div class="pesan info">Telapak terbuka biasanya bukan huruf.</div>' : ""}
@@ -627,6 +683,7 @@ const PARAM = [
   ["stabil_kata_kali", "Kata stabil (kali prediksi)", 1, 5, 1],
   ["jeda_kata_detik", "Jeda antar-kata ejaan (detik)", 0.5, 3, 0.1],
   ["jeda_kalimat_detik", "Jeda akhir kalimat (detik)", 1, 6, 0.1],
+  ["ambang_gerak", "Batas gerak huruf bergerak (makin kecil makin peka)", 1, 10, 0.5],
 ];
 function renderParam() {
   const P = S.kb.parameter;
@@ -709,6 +766,8 @@ function ikatEvent() {
   $("#rTipe").addEventListener("change", aturFormRekam);
   $("#formRekam").addEventListener("submit", (e) => { e.preventDefault(); if (S.rekam) hentikanRekam(); else mulaiRekam(); });
   $("#tabelDataset").addEventListener("click", async (e) => {
+    const lihat = e.target.closest("[data-lihat]")?.dataset.lihat;
+    if (lihat) { lihatLabel(lihat); return; }
     const k = e.target.closest("[data-hapus]")?.dataset.hapus;
     if (!k) return;
     const [tipe, lbl] = k.split("|");
@@ -782,12 +841,14 @@ async function init() {
     $("#sampulTeks").textContent = `Basis pengetahuan gagal dimuat: ${e.message}`;
     return;
   }
+  S.kb.parameter.ambang_gerak ??= 4;
   S.paramBawaan = { ...S.kb.parameter };
   Object.assign(S.kb.parameter, atur.param);
   const [a, k] = await Promise.all([muatModelDariURL("models/model_alfabet.web.json"), muatModelDariURL("models/model_kata.web.json")]);
   S.model.folder = { alfabet: a, kata: k };
   await muatRekamanFolder();
-  await Promise.all([latihPribadi("alfabet", true), latihPribadi("kata", true)]).catch(() => {});
+  await latihPribadi("kata", true).catch(() => {});
+  await latihPribadi("alfabet", true).catch(() => {});
   S.pen = new Penerjemah(S.kb, S.aktif, atur.mode);
   aktifkanModel();
   setMode(atur.mode);

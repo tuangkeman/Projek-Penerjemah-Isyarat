@@ -140,3 +140,64 @@ def fitur_sekuens(seq: np.ndarray, panjang: int = config.PANJANG_SEKUENS) -> np.
 
 def dim_sekuens(panjang: int = config.PANJANG_SEKUENS) -> int:
     return panjang * DIM_DINAMIS + DIM_DINAMIS
+
+
+# ---------------------------------------------------------------------------
+# FITUR VERSI 2 (alfabet) - lebih tahan terhadap kondisi kamera langsung.
+# Versi 1 memakai koordinat mentah relatif pergelangan, sehingga tangan yang
+# sedikit miring/berputar atau berubah kedalaman (z) mudah tertukar huruf lain
+# (mis. C terbaca R). Versi 2 menambahkan:
+#   * tangan diputar ke orientasi baku (pergelangan -> pangkal jari tengah tegak)
+#   * sudut tekuk tiap ruas jari dan jarak antar-ujung jari (tidak terpengaruh rotasi)
+#   * bobot z diperkecil (z dari MediaPipe paling berisik)
+#   * arah tangan tetap disimpan sebagai cos/sin sudut
+# Dipakai tanpa StandardScaler (bobot sudah diatur di sini).
+# Versi JS identik ada di web/js/fitur.js (fiturFrameV2).
+# ---------------------------------------------------------------------------
+_JARI = [[1, 2, 3, 4], [5, 6, 7, 8], [9, 10, 11, 12], [13, 14, 15, 16], [17, 18, 19, 20]]
+_UJUNG = [4, 8, 12, 16, 20]
+DIM_TANGAN_V2 = 42 + 21 + 15 + 15 + 2
+DIM_STATIS_V2 = DIM_TANGAN_V2 * 2 + 4
+
+
+def _kos_sudut(a, b, c) -> float:
+    u, v = a - b, c - b
+    n = float(np.linalg.norm(u) * np.linalg.norm(v))
+    return float(np.dot(u, v) / n) if n > 1e-9 else 1.0
+
+
+def fitur_tangan_v2(t: np.ndarray) -> np.ndarray:
+    p = t.astype(np.float64) - t[0].astype(np.float64)
+    s = float(np.linalg.norm(p[9, :2]))
+    p = p / (s if s > 1e-6 else 1.0)
+    ang = float(np.arctan2(p[9, 0], -p[9, 1]))
+    c, si = np.cos(-ang), np.sin(-ang)
+    xy = p[:, :2] @ np.array([[c, si], [-si, c]])
+    z = p[:, 2]
+    lekuk = []
+    for f in _JARI:
+        q = [0] + f
+        for i in range(1, 4):
+            lekuk.append(_kos_sudut(p[q[i - 1]], p[q[i]], p[q[i + 1]]))
+    p3 = np.c_[xy, z * 0.5]
+    jarak = [float(np.linalg.norm(p3[a] - p3[b])) for i, a in enumerate(_UJUNG) for b in _UJUNG[i + 1:]]
+    jarak += [float(np.linalg.norm(p3[a])) for a in _UJUNG]
+    return np.concatenate([xy.ravel(), z * 0.5, np.array(lekuk) * 1.5, np.array(jarak) * 1.5,
+                           [np.cos(ang) * 2, np.sin(ang) * 2]])
+
+
+def fitur_frame_v2(raw: np.ndarray) -> np.ndarray:
+    """raw (2,21,3) -> vektor fitur versi 2 (194 angka)."""
+    bagian, flag, skala = [], np.zeros(2), []
+    for i in range(2):
+        t = raw[i]
+        if np.isnan(t[0, 0]):
+            bagian.append(np.zeros(DIM_TANGAN_V2))
+            continue
+        bagian.append(fitur_tangan_v2(t))
+        flag[i] = 1
+        skala.append(_skala(t))
+    rel = np.zeros(2)
+    if flag.all():
+        rel = (raw[1, 0, :2] - raw[0, 0, :2]) / float(np.mean(skala))
+    return np.concatenate(bagian + [flag * 3, rel]).astype(np.float32)

@@ -6,6 +6,32 @@ import { MesinInferensi, memoriAwal } from "./inferensi.js";
 export const JENDELA_KATA_DETIK = 2.0;
 export const MIN_DURASI_KATA_DETIK = 0.8;
 export const PREDIKSI_KATA_TIAP = 3;
+export const JENDELA_GERAK_DETIK = 1.5;
+const UJUNG_JARI = [4, 8, 12, 16, 20];
+
+/** Energi gerak (per detik): perubahan posisi ujung jari relatif pergelangan + gerak pergelangan,
+ *  dinormalisasi ukuran tangan. Diam ~0-3 (getaran deteksi), jentikan/gerakan huruf J, R, Z biasanya > 8. */
+export function energiGerak(buffer) {
+  const nilai = [];
+  for (let i = 1; i < buffer.length; i++) {
+    const [ta, a] = buffer[i - 1]; const [tb, b] = buffer[i];
+    const dt = Math.max(tb - ta, 1e-3);
+    for (let h = 0; h < 2; h++) {
+      const p = a[h]; const q = b[h];
+      if (!p || !q) continue;
+      const s = Math.hypot(p[27] - p[0], p[28] - p[1]) || 1;
+      let jari = 0;
+      for (const u of UJUNG_JARI) {
+        jari += Math.hypot((q[u * 3] - q[0]) - (p[u * 3] - p[0]), (q[u * 3 + 1] - q[1]) - (p[u * 3 + 1] - p[1]));
+      }
+      const pergelangan = Math.hypot(q[0] - p[0], q[1] - p[1]);
+      nilai.push((jari / 5 + pergelangan) / s / dt);
+    }
+  }
+  if (nilai.length < 3) return 0;
+  nilai.sort((x, y) => x - y);
+  return nilai[Math.floor(nilai.length * 0.75)];
+}
 const LOG_DISEMBUNYIKAN = new Set(["R99", "R01", "R02"]);
 
 export class Penerjemah {
@@ -25,8 +51,10 @@ export class Penerjemah {
     this.tMulaiStabil = null;
     this.labelSebelum = null;
     this.buffer = [];
+    this.bufferGerak = [];
     this.hitungFrame = 0;
     this.stabilKata = 0;
+    this.energi = 0;
   }
 
   setMode(mode) {
@@ -57,6 +85,7 @@ export class Penerjemah {
       this.tMulaiStabil = t;
       this.stabilKata = 0;
       if (wm.mode === "kata") this.buffer = [];
+      this.bufferGerak = [];
     }
     return this.snapshot();
   }
@@ -68,11 +97,40 @@ export class Penerjemah {
       wm.prediksi = null; wm.confidence = conf; wm.lama_stabil = 0; wm.status = status;
       this.labelSebelum = null;
     };
+    // Huruf bergerak (mis. R = jentikan, J, Z): dikenali dari rangkaian frame bila tangan sedang bergerak.
+    this.bufferGerak.push([t, raw]);
+    while (this.bufferGerak.length && t - this.bufferGerak[0][0] > JENDELA_GERAK_DETIK) this.bufferGerak.shift();
+    if (!tangan && wm.jeda >= 0.3) this.bufferGerak = [];
+    this.hitungFrame++;
+    this.energi = energiGerak(this.bufferGerak.slice(-8));
+    if (tangan && this.model.gerak && this.energi >= (P.ambang_gerak ?? 4)) {
+      this.labelSebelum = null;
+      const bertangan = this.bufferGerak.filter(([, r]) => adaTangan(r));
+      if (bertangan.length >= 6 && t - bertangan[0][0] >= 0.5 && this.hitungFrame % 2 === 0) {
+        const f = fiturSekuens(this.bufferGerak.map(([, r]) => r));
+        if (f) {
+          const [label, conf, top3] = this.model.gerak.prediksi(f);
+          this.top3 = top3;
+          if (!label.startsWith("_") && conf >= Math.max(P.ambang_kata, P.ambang_huruf)) {
+            wm.prediksi = label; wm.confidence = conf; wm.lama_stabil = P.stabil_huruf_detik;
+            wm.status = "Huruf bergerak terdeteksi";
+            return;
+          }
+        }
+      }
+      kosong("Gerakan terdeteksi…");
+      return;
+    }
     if (!tangan || !this.model.alfabet) { kosong(); this.top3 = []; return; }
     if (telapakTerbuka(raw)) { kosong("Bentuk tangan tidak dikenali sebagai huruf"); this.top3 = []; return; }
-    const [label, conf, top3] = this.model.alfabet.prediksi(fiturFrame(raw));
+    const [label, conf, top3] = this.model.alfabet.prediksi(this.model.alfabet.fiturFrame(raw));
     this.top3 = top3;
-    if (conf < P.ambang_huruf) { kosong(`Kepercayaan belum memenuhi batas (${Math.round(conf * 100)}%)`, conf); return; }
+    if (conf < P.ambang_huruf) {
+      const asing = (this.model.alfabet.miripTerakhir ?? 1) < 0.5;
+      kosong(asing ? "Bentuk tangan ini belum mirip rekaman mana pun. Rekam huruf ini di tab Rekam data."
+        : `Kepercayaan belum memenuhi batas (${Math.round(conf * 100)}%)`, conf);
+      return;
+    }
     if (top3.length > 1 && conf - top3[1][1] < 0.08) { kosong("Bentuk tangan memerlukan validasi", conf); return; }
     if (label !== this.labelSebelum || conf < P.ambang_min) this.tMulaiStabil = t;
     this.labelSebelum = label;

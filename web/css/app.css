@@ -295,3 +295,6 @@ legend { font-weight: 800; font-size: .95rem; margin-bottom: .4rem; color: var(-
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 @media (max-width: 480px) { #chipInfo { display: none; } }
+.lihat-label { margin-top: .8rem; padding-top: .8rem; border-top: 1px solid var(--garis); }
+.grid-lihat { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: .5rem; margin-top: .5rem; }
+.grid-lihat canvas { width: 100%; aspect-ratio: 1; background: var(--panggung); border-radius: 12px; }
