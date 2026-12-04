@@ -24,6 +24,7 @@ export const KESEIMBANGAN_CAMPURAN = {
 };
 const ENERGI_MULAI = 5;      // gerakan disengaja (diam/getaran deteksi biasanya 0-3)
 const ENERGI_DIAM = 4;
+const EJA_TUNGGU = 4.0;   // setelah satu huruf terbaca, tunggu sekian detik untuk huruf berikutnya (kata dimatikan)
 const JEDA_KATA_SAMA = 2.0;  // kata yang sama dalam jeda ini dianggap sisa gerakan yang sama (bukan diulang sengaja)
 const MAKS_SEGMEN_DETIK = 3.5;
 const PRA_REKAM_DETIK = 0.3;  // frame sebelum gerakan terdeteksi ikut disimpan
@@ -209,6 +210,13 @@ export class Penerjemah {
     // catat kapan huruf terakhir masuk ejaan (untuk membuang huruf nyasar sebelum kata)
     if (wm.buffer_huruf.length > this.panjangEja) this.tHurufTerakhir = t;
     this.panjangEja = wm.buffer_huruf.length;
+    // MODE EJA OTOMATIS: ada huruf di ejaan & baru saja masuk -> jangan pindah ke kata, dan jeda tangan turun
+    // tidak menutup kata/kalimat sampai EJA_TUNGGU detik sejak huruf terakhir.
+    const ejaAktif = wm.buffer_huruf.length > 0 && t - this.tHurufTerakhir < EJA_TUNGGU;
+    if (ejaAktif && !tangan) {
+      const batas = Math.min((this.kb.parameter.jeda_kata_detik ?? 1.2) - 0.2, 1.0);
+      if (wm.jeda > batas) wm.jeda = batas;
+    }
     // huruf harus ditahan lebih lama dari mode Alfabet (B.tahan detik) supaya pose awal/akhir kata tidak jadi huruf
     const hurufDiam = () => {
       this.poseHuruf(raw, tangan, t, kosong);
@@ -227,7 +235,7 @@ export class Penerjemah {
     this.catatRiwayat(raw, tangan, t);
     if (!tangan && wm.jeda >= 0.3) this.kunciHuruf = false;
     // satu huruf saja lalu tangan turun = biasanya pose nyasar, bukan ejaan (mengeja 1 huruf: pakai mode Alfabet)
-    if (!tangan && B.buangHurufTunggal && wm.buffer_huruf.length === 1 && wm.jeda >= (this.kb.parameter.jeda_kata_detik ?? 1.2) - 0.15) {
+    if (!tangan && !ejaAktif && B.buangHurufTunggal && wm.buffer_huruf.length === 1 && wm.jeda >= (this.kb.parameter.jeda_kata_detik ?? 1.2) - 0.15) {
       this.catat([{ aturan: "C02", nama: "Huruf tunggal diabaikan", penjelasan: "", detail: [`huruf '${wm.buffer_huruf}' sendirian tidak dijadikan kata`], konflik: [] }], t);
       wm.buffer_huruf = ""; this.panjangEja = 0;
     }
@@ -237,7 +245,7 @@ export class Penerjemah {
       else { kosong("Turunkan atau diamkan tangan sebentar…"); return; }
     }
     if (seg.tahap === "siap") {
-      if (tangan && e >= ENERGI_MULAI && (this.model.kata || this.model.gerak)) {
+      if (tangan && e >= ENERGI_MULAI && (this.model.kata || this.model.gerak) && !ejaAktif) {
         Object.assign(seg, { tahap: "rekam", frames: [...this.riwayatPendek], t0: this.riwayatPendek[0][0], tMulaiGerak: t, tDiam: null, tGerakAkhir: t });
         kosong("Gerakan terdeteksi…");
         return;
